@@ -7,7 +7,7 @@ Admin dashboard for managing Eventbrite events with HubSpot CRM sync and attende
 This repository is managed through a clear division of responsibilities between two AI agents:
 
 ### Claude — Senior Full-Stack Developer
-- Implements features according to the prompts and architecture defined in `claude-instructions.txt`
+- Implements features according to the focused prompt in `claude-instructions.txt`
 - Writes and maintains application code (backend, frontend, integrations)
 - Updates `claude-progress.txt` after each significant work session with:
   - What was completed
@@ -18,7 +18,8 @@ This repository is managed through a clear division of responsibilities between 
 
 ### Grok — Project Manager
 - Reviews `claude-progress.txt` regularly to track development status
-- Updates and refines `claude-instructions.txt` when the plan needs adjustment
+- Maintains the full multi-phase roadmap in `grok-plan.txt`
+- Updates `claude-instructions.txt` with the next focused prompt when a phase is complete
 - Identifies and documents anything that requires **human involvement** in `grok-report.txt`
 - Provides high-level guidance, prioritization, and course corrections
 
@@ -26,11 +27,15 @@ This repository is managed through a clear division of responsibilities between 
 
 | File | Purpose |
 |------|---------|
-| `claude-instructions.txt` | Detailed architecture, implementation plan, and phased prompts for Claude |
+| `grok-plan.txt` | Full multi-phase architecture and implementation roadmap (maintained by Grok) |
+| `claude-instructions.txt` | Current focused prompt for Claude (one phase / one major piece at a time) |
 | `claude-progress.txt` | Claude’s running development log |
 | `grok-report.txt` | Items requiring human attention (credentials, decisions, testing, deployment, etc.) |
 | `README.md` | This file – project overview and collaboration model |
 
 ## Current Status
 
-The project is in early setup. Claude has been given the full architecture and phased implementation plan. Grok will monitor progress and escalate any human-required actions via `grok-report.txt`.
+- **Phase 1 (Architecture)**: Completed
+- **Phase 2A (Backend Core + Eventbrite Service)**: Active – Claude has the focused prompt
+
+Grok will monitor progress and escalate any human-required actions via `grok-report.txt`.
