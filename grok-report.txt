@@ -17,7 +17,7 @@ Instructions for Grok:
 
 ### Open Items
 
-[2026-12-23] Initial Setup
+[2026-12-23] Initial Setup / Credentials
 Status: Open
 Category: Credentials & Configuration
 Description:
@@ -26,10 +26,12 @@ Description:
 - Decision on transactional email provider (Resend / SendGrid / HubSpot)
 - Decision on final hosting platform (Firebase Blaze was preferred in instructions; confirm or change)
 Recommended Action:
-Human must provide the required API tokens and confirm preferred email + hosting services before Phase 2 implementation can be fully tested.
+Human must provide the required API tokens and confirm preferred email + hosting services before Phase 2 implementation can be fully tested end-to-end.
 
 --------------------------------------------------
 
 ### Resolved Items
 
-(None yet)
+[2026-12-23] Phase 1 Architecture
+Status: Resolved
+Description: High-level architecture agreed and documented. Multi-phase plan moved to grok-plan.txt. Claude now has focused Phase 2A prompt.
