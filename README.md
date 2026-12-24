@@ -6,7 +6,7 @@ Admin dashboard for managing Eventbrite events with HubSpot CRM sync and attende
 
 This repository is managed through a clear division of responsibilities between two AI agents:
 
-### Claude — Senior Full-Stack Developer
+### Claude — Senior Full-Stack Developer (claude.ai)
 - Implements features according to the focused prompt in `claude-instructions.txt`
 - Writes and maintains application code (backend, frontend, integrations)
 - Updates `claude-progress.txt` after each significant work session with:
@@ -16,7 +16,7 @@ This repository is managed through a clear division of responsibilities between 
   - Blockers or questions
   - Recommended next steps
 
-### Grok — Project Manager
+### Grok — Project Manager (grok.com)
 - Reviews `claude-progress.txt` regularly to track development status
 - Maintains the full multi-phase roadmap in `grok-plan.txt`
 - Updates `claude-instructions.txt` with the next focused prompt when a phase is complete
