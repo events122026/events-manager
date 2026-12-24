@@ -3,17 +3,19 @@ Phase 2A – Backend Core + Eventbrite Service
 
 Phase 1 (architecture) is complete. The agreed architecture is documented in grok-plan.txt.
 
-Your task now is to implement the backend core.
+Your task is to implement the backend core now.
 
 Using the architecture we agreed on (Next.js / Firebase Functions + Firestore + Cloud Tasks), implement:
 
-1. Environment variables / secrets handling for:
+1. Project initialization (Next.js + TypeScript + Firebase Functions structure as appropriate).
+2. Environment variables / secrets handling for:
    - EVENTBRITE_PRIVATE_TOKEN
    - ORGANIZATION_ID (Eventbrite)
    - HUBSPOT_ACCESS_TOKEN (placeholder for later phases)
    - Any other required config
+   Use process.env or Firebase config with clear placeholders. Document them in a .env.example file.
 
-2. Eventbrite service module (TypeScript) with well-typed functions for:
+3. Eventbrite service module (TypeScript) with well-typed functions for:
    - createEvent(data)
    - updateEvent(eventId, data)
    - publishEvent(eventId)
@@ -21,10 +23,11 @@ Using the architecture we agreed on (Next.js / Firebase Functions + Firestore + 
    - deleteEvent(eventId)
    - getAttendees(eventId)
    - getOrders(eventId)
+   Include proper error handling, typing for request/response payloads, and rate-limit awareness.
 
-3. Local data model / schema for tracking our events (id, eventbrite_id, status, last_synced, title, dates, etc.). Use Firestore collections as defined in the architecture.
+4. Local data model / schema for tracking our events (id, eventbrite_id, status, last_synced, title, dates, etc.). Use Firestore collections as defined in the architecture. Provide TypeScript interfaces/types.
 
-4. API routes / callable functions for the dashboard:
+5. API routes / callable functions for the dashboard:
    - POST /events (or equivalent) – create
    - PUT /events/:id – update
    - POST /events/:id/publish – publish
@@ -33,8 +36,9 @@ Using the architecture we agreed on (Next.js / Firebase Functions + Firestore + 
 Requirements:
 - Use TypeScript throughout
 - Proper error handling and rate-limit awareness for the Eventbrite API
-- Clear separation of concerns (service layer vs. route handlers)
+- Clear separation of concerns (service layer vs. route handlers / callables)
 - Do not implement the frontend UI, webhooks, HubSpot sync, or email notifications yet (those are later prompts)
 - Focus only on the backend core that will support the admin dashboard
+- Commit your work in logical increments and update claude-progress.txt when finished with this phase (or a substantial portion of it)
 
 When finished, update claude-progress.txt with what you built, any decisions, and blockers.
