@@ -1,0 +1,150 @@
+Grok Plan – Multi-Phase Implementation Roadmap
+===============================================
+Project: Event Manager (Eventbrite + HubSpot Admin Dashboard)
+Repository: events122026/events-manager
+Maintained by: Grok (Project Manager)
+
+This file holds the full multi-phase plan. Claude receives only the current focused prompt in claude-instructions.txt.
+
+--------------------------------------------------
+
+Phase 1: High-Level Architecture (COMPLETED 2026-12-23)
+
+You are an expert full-stack developer. I need you to design and build an admin dashboard for managing Eventbrite events.
+
+Core requirements:
+1. Accept event data (title, description, start/end datetime, venue/location, ticket classes/pricing, capacity, etc.)
+2. Create draft events on Eventbrite
+3. Publish events
+4. Modify/update existing events
+5. Cancel or delete events
+6. When an event is rescheduled or deleted/canceled, automatically email all current attendees notifying them of the change
+7. All new signups/orders/attendees must be synced to HubSpot CRM as Contacts (and optionally Deals or custom objects)
+
+Tech stack preference (suggest alternatives if better):
+- Backend: Node.js + Express or Next.js API routes
+- Frontend: Next.js + React + Tailwind + simple form UI
+- Hosting: Firebase Blaze plan
+- Database: Postgres or SQLite for local event state tracking
+- Auth: Simple admin login or API key protection for the dashboard
+- Integrations: Official Eventbrite REST API v3 + webhooks, HubSpot CRM API v3
+
+Please:
+1. Propose a clean system architecture (components, data flow, webhook handling)
+2. List the exact Eventbrite API endpoints we will need
+3. Outline the HubSpot contact creation/update logic
+4. Suggest how to handle attendee notification emails (use Eventbrite’s attendee list + a transactional email service like Resend, SendGrid, or HubSpot itself)
+5. Recommend the best way to store mapping between our local events and Eventbrite event IDs
+
+Do not write full code yet. Give me the architecture and a clear implementation plan first.
+Review Claude’s architecture. Ask clarifying questions if needed (e.g., “Prefer Next.js full-stack” or “Use Resend for emails”).
+
+Claude note: found a constraint in deleting events with free orders. There is no public API to delete the order. Will need testing.
+
+Event Manager Architecture (agreed):
+
+Admin UI (Next.js, hosted on Firebase Hosting)
+        │
+        ▼
+Callable/HTTP Functions ──> Firestore
+        │                       ▲
+        ▼                       │
+   Cloud Tasks queue ───> Task-handler Function ──> Eventbrite API
+                                                  └─> HubSpot API
+                                                  └─> Resend
+Eventbrite webhook ──> HTTP Function (validate + enqueue) ──┘
+Scheduled Function (cron) ──> reconciliation ──> same task queue
+
+--------------------------------------------------
+
+Phase 2: Detailed Implementation
+
+Prompt 2A – Backend Core + Eventbrite
+
+Using the architecture we agreed on, implement the backend:
+
+1. Environment variables for EVENTBRITE_PRIVATE_TOKEN, ORGANIZATION_ID, HUBSPOT_ACCESS_TOKEN, etc.
+2. Eventbrite service module with functions for:
+   - createEvent(data)
+   - updateEvent(eventId, data)
+   - publishEvent(eventId)
+   - cancelEvent(eventId)
+   - deleteEvent(eventId)
+   - getAttendees(eventId)
+   - getOrders(eventId)
+3. Local database models/schema for tracking our events (id, eventbrite_id, status, last_synced, etc.)
+4. API routes for the dashboard: POST /events, PUT /events/:id, POST /events/:id/publish, DELETE /events/:id
+
+Use TypeScript. Include proper error handling and rate-limit awareness.
+
+Prompt 2B – Frontend Dashboard
+
+Build a clean admin UI in Next.js + Tailwind:
+
+- List of events (with status: draft / live / canceled)
+- Form to create a new event
+- Edit form for existing events
+- Buttons: Publish, Cancel, Delete
+- Confirmation modals for destructive actions
+- Display of Eventbrite event ID and public URL after publishing
+
+Make it simple and functional. No over-design.
+
+Prompt 2C – Webhooks + HubSpot Sync
+
+Implement webhook handling and HubSpot integration:
+
+1. Endpoint to receive Eventbrite webhooks (order.placed, attendee.updated, event.updated, etc.)
+2. On new order/attendee: create or update a Contact in HubSpot with:
+   - email, firstname, lastname
+   - custom properties: eventbrite_event_id, event_name, ticket_type, order_id, registration_date
+3. Optionally create a Deal associated with the Contact
+4. Store the HubSpot contact ID in our local database for future reference
+
+Handle duplicates by searching HubSpot by email first.
+
+Prompt 2D – Attendee Notification on Change
+
+Implement the notification flow:
+
+When an event is updated (date/time change) or canceled/deleted via the dashboard:
+
+1. Fetch current attendees from Eventbrite API
+2. For each attendee, send a transactional email notifying them of the change
+3. Include: original event name, old date/time, new date/time (if rescheduled), cancellation reason if applicable, and a link to the updated Eventbrite page or refund instructions
+4. Log the emails sent
+
+Use Resend (or SendGrid / HubSpot transactional email). Provide the email template as a React component or HTML string.
+
+--------------------------------------------------
+
+Phase 3: Testing & Hardening
+
+Add:
+- Input validation (zod or similar)
+- Proper authentication for the admin dashboard
+- Webhook signature verification for Eventbrite
+- Retry logic for failed HubSpot or email sends
+- Basic logging and error monitoring
+- A simple test script that creates → publishes → updates → cancels an event end-to-end
+
+--------------------------------------------------
+
+Phase 4: Deployment & Secrets
+
+Give production-ready instructions:
+- How to store secrets (Vercel / Railway / Render env vars)
+- How to register the Eventbrite webhook URL
+- Recommended hosting setup
+- Checklist before going live
+
+--------------------------------------------------
+
+Pro Tips for Working with Claude
+- Keep each prompt focused on one major piece.
+- After Claude generates code, “Review this for security issues and missing edge cases” or “Make this production-ready.”
+- Provide real Eventbrite and HubSpot token placeholders (never real tokens in the chat).
+
+Official docs links:
+Eventbrite: https://www.eventbrite.com/platform/docs/
+HubSpot CRM: https://developers.hubspot.com/docs/api/crm/contacts
