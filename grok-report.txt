@@ -1,0 +1,35 @@
+Grok Report – Human Involvement Tracker
+=======================================
+Project: Event Manager (Eventbrite + HubSpot)
+Maintained by: Grok (Project Manager)
+
+Purpose:
+This file tracks anything that requires human decision, action, credentials,
+or verification. Claude should not attempt these items autonomously.
+
+Instructions for Grok:
+- Add new items as they are identified while reviewing claude-progress.txt
+- Keep newest items at the top
+- Mark items as Open / In Progress / Resolved
+- Include clear owner (Human) and recommended action
+
+--------------------------------------------------
+
+### Open Items
+
+[2026-12-23] Initial Setup
+Status: Open
+Category: Credentials & Configuration
+Description:
+- Eventbrite Private Token and Organization ID needed
+- HubSpot Access Token needed
+- Decision on transactional email provider (Resend / SendGrid / HubSpot)
+- Decision on final hosting platform (Firebase Blaze was preferred in instructions; confirm or change)
+Recommended Action:
+Human must provide the required API tokens and confirm preferred email + hosting services before Phase 2 implementation can be fully tested.
+
+--------------------------------------------------
+
+### Resolved Items
+
+(None yet)
