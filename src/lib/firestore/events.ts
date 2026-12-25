@@ -10,7 +10,6 @@ import type {
   UpdateLocalEventInput,
   EventStatus,
 } from "@/lib/types/event";
-import { FieldValue } from "firebase-admin/firestore";
 
 const COLLECTION = "events";
 
