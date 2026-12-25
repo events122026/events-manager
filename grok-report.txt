@@ -52,3 +52,10 @@ Human Action Needed:
 
 Next Action for Claude:
 - Begin Phase 2A implementation: initialize the project structure, implement Eventbrite service layer, Firestore models, and API routes/callables using TypeScript. Use environment variable placeholders.
+
+[2026-12-25] Human contribution
+Eventbrite token, Org ID, HubSpot token, email provider (RESEND) - API tokens have been configured via local .env and secrets in GitHub. Tested token responses locally.
+For Eventbrite, organization does not give [Azur Agency](https://www.eventbrite.com/o/azur-agency-nonprofit-of-creatives-77640756343) info. Instead, it gives Irina Mityugova (profile attached to azur.irinam@gmail.com) as organization's name. Is this correct?
+Hosting confirmation - Firebase. 
+Attempted deployment with Firebase App Hosting, but it is requesting a choice between new database and existing one. Idk what to select. Please email instructions for Firebase init process to pinnacleone.irina@gmail.com
+
