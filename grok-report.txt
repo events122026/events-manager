@@ -18,17 +18,16 @@ Instructions for Grok:
 ### Open Items
 
 [2026-12-25] Firestore undefined values crash on create (live)
-Status: Open – assigned to Claude (instructions updated for ticketClasses + default ticket)
-Category: Bug / Backend
+Status: In Progress – stripUndefined + ignoreUndefinedProperties committed; ticket class function added but not yet called from POST /api/events. Create form UI not updated.
+Category: Bug / Backend + Frontend
 Description:
-Live POST /api/events returns 500 for undefined Firestore fields.
-- Empty optional venue → error on "venue"
-- Venue filled → error on "ticketClasses"
-Root cause: createLocalEvent writes optional keys as undefined.
-Also: Eventbrite needs at least one ticket class (separate API) for a usable event; backend does not create one yet.
+Commit 8bd36a6 (irishka2863) added recursive stripUndefined in createLocalEvent/updateLocalEvent, enabled db.settings({ ignoreUndefinedProperties: true }), and added createTicketClass + types.
+However:
+- src/app/api/events/route.ts does not yet call createTicketClass after createEvent.
+- src/app/events/new/page.tsx still has old form (no defaults, no ticket class fields, currency input still present, no online URL, incomplete venue).
+claude-progress.txt remains empty (no Claude report).
 Recommended Action:
-Claude fix: strip undefined on set/update; enable ignoreUndefinedProperties; after createEvent, POST default free General Admission ticket class.
-Human: after fix, merge to the branch App Hosting deploys (`live` reported) and re-test create with/without venue.
+Claude: finish wiring (API route creates default/explicit ticket class; update create form with specified defaults and fields). Then human can merge to live branch and re-test.
 
 [2026-12-25] Firebase Project Initialization
 Status: Largely resolved – App Hosting is live
@@ -56,6 +55,25 @@ Status: Resolved
 Description: High-level architecture agreed and documented. Multi-phase plan moved to grok-plan.txt. Claude now has focused Phase 2A prompt.
 
 --------------------------------------------------
+
+### 2026-12-25 Late Review (partial fix committed)
+
+Commit 8bd36a6d50285367f3b0270ff94a00f2f7b7166d by irishka2863:
+- Added stripUndefined helper and used it in createLocalEvent / updateLocalEvent.
+- Enabled ignoreUndefinedProperties on Firestore client.
+- Added CreateTicketClassPayload / EventbriteTicketClass types and createTicketClass service function.
+
+Not yet done (despite commit message):
+- POST /api/events does not create a ticket class after the event.
+- Create form page unchanged: no pre-filled defaults (title, next Monday times, America/Phoenix, description, capacity 100, online checked + Discord URL, full venue, ticket type selector), currency field still present.
+
+claude-progress.txt still empty template — no written progress report.
+
+Human Action Needed:
+- After Claude finishes the wiring and form update: merge/redeploy to the App Hosting branch (live) and re-test create (with and without optional fields).
+
+Next Action for Claude:
+Complete the remaining pieces of the previous instructions so POST /api/events succeeds end-to-end with a ticket class, and the create form matches the specified defaults.
 
 ### 2026-12-25 Evening Review (ticketClasses undefined + Eventbrite defaults)
 
