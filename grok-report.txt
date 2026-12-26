@@ -27,10 +27,11 @@ Claude completed:
 - TS cast fix in createLocalEvent (commit dd6e734).
 - Publish route now ensures a ticket class exists before calling Eventbrite publish (commits ee2c201, bb5252b): lists tickets, creates default from local metadata or donation GA if missing, clearer error if no eventbriteId. Progress logged.
 - Status filter (All/Draft/Live/Canceled) + table responsiveness on list page (commit 98f5f6eb). DELETE route reviewed as consistent.
+- Donation ticket payload fix (commit 36ff1b5): do not set free=true on donation tickets (avoids Eventbrite DONATION_AND_FREE error). Applied in both create and publish routes via shared buildTicketPayload helper.
 Previous create flow (ticket class, defaults, stripUndefined) also complete.
 
 Recommended Action:
-Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, publish, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; publish succeeds even if initial ticket create failed; cancel/delete with confirmation; status filter works).
+Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, publish, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; publish succeeds even if initial ticket create failed; cancel/delete with confirmation; status filter works; donation tickets succeed without DONATION_AND_FREE).
 
 [2026-12-26] Test create + edit flows after form overhaul and edit page mirror
 Status: Open – superseded by above (now includes cancel/delete/publish)
@@ -120,6 +121,23 @@ Next.js build worker exited with code: 1 and signal: null
 
 ### 2026-12-26 Human contribution.
 Reconfigured Organization ID environmental variable.
+
+### 2026-12-26 Daily Review (donation ticket payload fix)
+
+Claude (irishka2863) pushed commit 36ff1b52 (after instructions for admin auth):
+- Fixed Eventbrite DONATION_AND_FREE error on donation tickets.
+- Extracted buildTicketPayload helper in both src/app/api/events/route.ts (create) and src/app/api/events/[id]/publish/route.ts.
+- For donation type: set donation=true only; do NOT set free=true. Free and paid handled separately. Fallback is donation-only.
+- Applied on both create and publish paths so ticket class creation is consistent and publish-ready.
+
+claude-progress.txt remains the empty template (no progress update logged for this or the prior admin-auth assignment).
+
+No new blockers. Phase 2B remains feature-complete on main (plus this robustness fix). Assigned simple admin auth task is still pending.
+
+Human action still required to merge main → live and re-test full flows (including donation tickets).
+
+Next Action for Claude:
+Implement the previously assigned simple admin authentication (shared secret via ADMIN_PASSWORD / ADMIN_API_KEY env var). Protect API routes under src/app/api/events/* (Bearer or custom header check, 401 on fail). Add minimal frontend login gate (password form + localStorage/cookie flag) on dashboard pages. Document the env var briefly. Keep it lightweight — no OAuth or user management. Also update claude-progress.txt with the donation fix + auth work when done. Do not start Phase 2C or touch live branch.
 
 ### 2026-12-26 Daily Review (status filter complete)
 
