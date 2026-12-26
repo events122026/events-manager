@@ -99,7 +99,25 @@ Note: Eventbrite organization name appearing as the personal profile (Irina Mity
 Status: Resolved
 Description: High-level architecture agreed and documented. Multi-phase plan moved to grok-plan.txt. Claude now has focused Phase 2A prompt.
 
+### 2026-12-25 Human test. (resolved)
+Npm build returns an error:
+./src/lib/firestore/events.ts:73:19
+Type error: Conversion of type 'Partial<Record<string, unknown>>' to type 'LocalEvent' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Partial<Record<string, unknown>>' is missing the following properties from type 'LocalEvent': id, eventbriteId, status, title, and 5 more.
+
+  71 |   };
+  72 |
+> 73 |   const cleaned = stripUndefined(event as unknown as Record<string, unknown>) as LocalEvent;
+     |                   ^
+  74 |   // Ensure required fields that must always exist
+  75 |   cleaned.id = event.id;
+  76 |   cleaned.eventbriteId = event.eventbriteId;
+Next.js build worker exited with code: 1 and signal: null
+
 --------------------------------------------------
+
+### 2026-12-26 Human contribution.
+Reconfigured Organization ID environmental variable.
 
 ### 2026-12-26 Daily Review (TS cast fix + progress logged)
 
@@ -191,18 +209,3 @@ Human Action Needed:
 
 Next Action for Claude:
 While waiting for human re-test: polish the edit page to support viewing/editing ticket class and online URL (mirror create form fields where sensible), and add basic client-side validation/error UX improvements. Do not start Phase 2C (webhooks/HubSpot) until create is verified on live.
-
-### 2026-12-25 Human test. (resolved)
-Npm build returns an error:
-./src/lib/firestore/events.ts:73:19
-Type error: Conversion of type 'Partial<Record<string, unknown>>' to type 'LocalEvent' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
-  Type 'Partial<Record<string, unknown>>' is missing the following properties from type 'LocalEvent': id, eventbriteId, status, title, and 5 more.
-
-  71 |   };
-  72 |
-> 73 |   const cleaned = stripUndefined(event as unknown as Record<string, unknown>) as LocalEvent;
-     |                   ^
-  74 |   // Ensure required fields that must always exist
-  75 |   cleaned.id = event.id;
-  76 |   cleaned.eventbriteId = event.eventbriteId;
-Next.js build worker exited with code: 1 and signal: null
