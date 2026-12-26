@@ -8,7 +8,7 @@ Firebase App Hosting is live. Human re-tested:
 
 Same root cause: `createLocalEvent()` in `src/lib/firestore/events.ts` writes optional keys with value `undefined`. Firestore rejects them.
 
-Human also requested: update the create-event UI form so fields match what we send to Eventbrite / store locally, including ticket options (default = donation + free entry).
+Human also requested: update the create-event UI form so fields match what we send to Eventbrite / store locally, including ticket options (default = donation + free entry) and specific form defaults below.
 
 ---
 
@@ -63,62 +63,81 @@ Implementation:
 3. Store ticketClasses on Firestore only when defined (strip undefined).
 4. If ticket class fails after event exists: log, return event + warning in JSON (document choice in progress log).
 
-Also extend POST `/api/events` Zod schema to accept optional ticket class fields, e.g.:
+Extend POST `/api/events` Zod schema for optional ticket class + online venue URL if needed:
 
 ```ts
 ticketClass: z.object({
   name: z.string().min(1).default("General Admission"),
   type: z.enum(["donation", "free", "paid"]).default("donation"),
   quantity_total: z.number().int().positive().default(100),
-  price_cents: z.number().int().nonnegative().optional(), // for paid; convert to "USD,{cents}"
-}).optional()
+  price_cents: z.number().int().nonnegative().optional(),
+}).optional(),
+online_url: z.string().url().optional(), // e.g. Discord invite; can append to description for Eventbrite
 ```
 
-Map `type` → Eventbrite flags as above. Currency for cost comes from the event currency field.
+Currency is always USD (hardcode; no form field).
 
 ---
 
 ## Part C – Update create form UI (`src/app/events/new/page.tsx`)
 
-Make the form reflect real create fields. Keep it simple and professional (Tailwind).
+### Form default values (human-specified)
 
-**Core (required)**
+Pre-fill the form on load with these defaults (user can still edit):
+
+| Field | Default |
+|--------|--------|
+| Title | Creative Workshop |
+| Start | **next Monday 09:00** local (compute from "today") |
+| End | **next Monday 10:00** local |
+| Timezone | `America/Phoenix` (Tucson AZ / MST, no DST) |
+| Currency | **USD always** — **remove the currency input** from the UI; hardcode `USD` in the payload |
+| Description | Enjoy networking with creatives around the world! |
+| Capacity | 100 |
+| Online event | **checked by default** |
+| Online venue URL | https://discord.com/invite/kgEg647buC |
+| Venue name | Azur Agency |
+| Address | 1632 N Louis Ln |
+| City | Tucson |
+| Region | Arizona |
+| Postal code | 85712 |
+| Country | United States |
+
+Helper to compute next Monday 9am/10am in local browser time for `datetime-local` values (format `YYYY-MM-DDTHH:mm`). If today is Monday before 9am, still use *next* Monday (always the upcoming Monday, not today).
+
+### Fields to show
+
+**Core**
 - Title *
-- Start * (datetime-local)
-- End * (datetime-local) — client-side validate end > start
-- Timezone (default UTC; prefer a short select of common zones or keep text input)
-- Currency (default USD, 3-letter)
+- Start * / End * (validate end > start)
+- Timezone (default `America/Phoenix`; short select including America/Phoenix, America/Denver, America/Los_Angeles, America/New_York, UTC is fine)
 
 **Details**
-- Description (textarea)
-- Capacity (number, optional)
-- Online event (checkbox) — when checked, venue section can be collapsed/disabled or still optional
+- Description
+- Capacity
+- Online event (checkbox, default on)
+- **Online venue URL** (text/url input, default Discord link above) — when online is checked, show this field. Send as `online_url`. For Eventbrite, if there is no dedicated field, append a line to the description HTML (e.g. `Join online: {url}`) when creating the event.
 
-**Venue (optional)** — only include defined keys in the payload
-- Name
-- Address (line)
-- City
-- Region / state
-- Postal code
-- Country
+**Venue** (physical defaults pre-filled; still editable)
+- Name, Address, City, Region, Postal code, Country
+- When online is checked, keep venue visible but optional (hybrid-friendly); still send only defined keys.
 
-**Ticket (one ticket class for now)**
-- Ticket name (default "General Admission")
-- Ticket type: select — **Donation (free entry)** | Free | Paid  
-  - Default selected: Donation (free entry)
-- Quantity total (default 100)
-- Price (shown only when type = Paid; number in major units e.g. dollars; convert to cents for API)
+**Ticket (one class)**
+- Name default "General Admission"
+- Type default **Donation (free entry)** | Free | Paid
+- Quantity default 100
+- Price only if Paid
 
 **Payload rules**
-- Never send `undefined`. Omit empty optional strings; omit venue object if all venue fields empty; omit ticketClass only if you rely purely on server default (prefer always sending ticketClass from the form defaults so UI and API stay aligned).
-- Do not put `undefined` inside nested venue/ticket objects.
+- Never send `undefined`. Omit empty strings; strip nested undefined.
+- Always send `currency: "USD"` (no UI field).
+- Prefer always sending `ticketClass` from the form so UI and API stay aligned.
 
 **UX**
-- Clear labels and short helper text under ticket type (e.g. "Donation: attendees can enter free and optionally contribute").
-- Loading / error / success states as today.
-- After success, keep redirect to edit page.
+- Helper text under ticket type for donation.
+- Loading / error / success; redirect to edit on success.
 
-Optionally mirror the same ticket + fuller venue fields on the edit page if low effort; otherwise note as follow-up in claude-progress.txt.
+Optionally mirror on edit page if low effort; else note in claude-progress.txt.
 
 ---
 
@@ -128,4 +147,4 @@ Optionally mirror the same ticket + fuller venue fields on the edit page if low 
 - Eventbrite venue_id creation
 - HubSpot / webhooks / auth
 
-Commit in logical steps if useful (backend strip + ticket API, then form). Update `claude-progress.txt`. App Hosting may track `live` — human merges/redeploys after your commits.
+Commit in logical steps if useful. Update `claude-progress.txt`. App Hosting may track `live` — human merges/redeploys after your commits.
