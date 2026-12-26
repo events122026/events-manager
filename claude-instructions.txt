@@ -1,34 +1,41 @@
-Phase 2B Polish – Frontend Dashboard Improvements
-============================================
+Priority Fix: Firestore undefined values on create/update
+======================================================
 
-Phase 2B (Frontend Dashboard UI) is complete and committed. Phase 2A backend is also complete. The remaining blocker is human Firebase project initialization (new Native Firestore + App Hosting) for end-to-end testing.
+Firebase App Hosting is live:
+https://events-manager--azur-bf829.us-east4.hosted.app/
 
-While waiting on that, focus on productive polish of the existing dashboard so it is ready for testing.
+Human testing failed on POST /api/events with:
 
-Using the current Next.js App Router + Tailwind implementation, make these targeted improvements:
+  Error: Value for argument "data" is not a valid Firestore document.
+  Cannot use "undefined" as a Firestore value (found in field "venue").
+  Hint: enable `ignoreUndefinedProperties`.
 
-1. Ticket classes / pricing:
-   - Improve the create (and preferably edit) form to better support basic ticket classes (name, price, quantity/capacity). Match whatever the backend create/update payload currently accepts; if the backend is limited, document the gap clearly in claude-progress.txt.
+Root cause (confirmed):
+In `src/lib/firestore/events.ts`, `createLocalEvent()` builds a full LocalEvent and calls `ref.set(event)`. Optional fields (`venue`, `description`, `capacity`, `ticketClasses`, etc.) can be `undefined`. Firestore rejects undefined values.
+`updateLocalEvent()` has the same risk when spreading partial input.
 
-2. Venue / location:
-   - Make venue fields editable on the edit page if the backend update endpoint supports it, or note the limitation.
+Your task (do this first, before any UI polish):
 
-3. Dates & timezone:
-   - Improve display and editing of start/end datetimes (clearer formatting, timezone awareness or explicit UTC handling, validation that end > start).
+1. Fix create path
+   - Before `ref.set`, strip keys whose value is `undefined` (and preferably omit empty venue objects if all nested fields are undefined).
+   - Keep required fields: id, eventbriteId, status, title, start, end, currency, lastSyncedAt, createdAt, updatedAt.
 
-4. Feedback:
-   - Add simple success toasts or inline confirmation messages after create/update/publish/delete actions (no heavy library required; a small client-side pattern is fine).
+2. Fix update path
+   - Before `ref.update`, strip undefined values from the updates object so partial updates cannot pass undefined.
 
-5. Minor polish:
-   - Ensure loading, error, and empty states are clear on the list page.
-   - Basic accessibility (labels, button titles) and consistent spacing.
-   - Keep styling simple and professional.
+3. Safety net (recommended)
+   - In `src/lib/firebase-admin.ts`, after getFirestore(), set:
+     `db.settings({ ignoreUndefinedProperties: true });`
+   - Still strip undefined explicitly; the setting is defense in depth.
 
-Requirements:
-- Stay within the existing API routes and types. Do not change backend logic unless a small, safe fix is required and documented.
-- TypeScript throughout.
-- Commit in logical increments and update claude-progress.txt when you finish a substantial portion.
-- Do not implement webhooks, HubSpot sync, emails, or auth (later phases).
-- If you discover backend gaps that block a polish item, note them clearly rather than inventing unsupported fields.
+4. Optional small improvements while you are in this code
+   - If venue is provided but every nested field is undefined, store null or omit the field rather than writing `{ name: undefined, ... }`.
+   - Ensure description/capacity behave the same way.
 
-When finished, summarize decisions, remaining polish ideas, and any backend limitations in claude-progress.txt.
+5. Do not change API contracts or Eventbrite payload logic unless required for this fix.
+
+6. Commit the fix. Update `claude-progress.txt` with what changed and which files.
+
+7. Note: App Hosting may deploy from a branch named `live` (human report). Push/commit so the fix can be merged or deployed to whatever branch is live. Do not start Phase 2C.
+
+After the fix is committed, if time remains you may continue Phase 2B polish (ticket classes, venue on edit, date display, toasts) from the previous instructions — but the Firestore 500 is the priority.

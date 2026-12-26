@@ -17,13 +17,24 @@ Instructions for Grok:
 
 ### Open Items
 
+[2026-12-25] Firestore undefined values crash on create (live)
+Status: Open – assigned to Claude
+Category: Bug / Backend
+Description:
+Human completed Firebase App Hosting. Live URL: https://events-manager--azur-bf829.us-east4.hosted.app/
+POST /api/events returns 500:
+  Value for argument "data" is not a valid Firestore document.
+  Cannot use "undefined" as a Firestore value (found in field "venue").
+Root cause: createLocalEvent() writes optional fields (venue, description, capacity, ticketClasses) that may be undefined. Firestore rejects undefined.
+Recommended Action:
+Claude to strip undefined before set/update (and optionally enable ignoreUndefinedProperties). Redeploy / merge to the branch App Hosting uses (human reported 'live' branch).
+
 [2026-12-25] Firebase Project Initialization
-Status: Open / In Progress
+Status: Largely resolved – App Hosting is live
 Category: Deployment & Hosting
 Description:
-Human confirmed Firebase hosting and attempted App Hosting setup. Encountered the "new database vs existing database" prompt during init. Detailed step-by-step instructions (including choosing a new Firestore Native mode database) were emailed to pinnacleone.irina@gmail.com.
-Recommended Action:
-Human to complete `firebase init` (new Firestore database, Native mode) and App Hosting backend connection to the GitHub repo, then configure environment variables/secrets. Once done, confirm and proceed to end-to-end testing of the Phase 2A backend + Phase 2B frontend.
+App Hosting is up from the 'live' branch at https://events-manager--azur-bf829.us-east4.hosted.app/
+Env vars configured. Remaining work is code fixes so create/list flows succeed end-to-end.
 
 --------------------------------------------------
 
@@ -44,6 +55,31 @@ Status: Resolved
 Description: High-level architecture agreed and documented. Multi-phase plan moved to grok-plan.txt. Claude now has focused Phase 2A prompt.
 
 --------------------------------------------------
+
+### 2026-12-25 Daily Review (Firebase live + 500 on create)
+
+Claude Progress Summary:
+- No new Claude progress since Phase 2B (claude-progress.txt still empty template).
+- Phase 2A + 2B code is in the repo.
+
+Human Progress:
+- Firebase App Hosting live: https://events-manager--azur-bf829.us-east4.hosted.app/
+- Env vars configured.
+- Create event form hits POST /api/events and fails with Firestore undefined on field "venue".
+
+Root cause (confirmed in code):
+- src/lib/firestore/events.ts createLocalEvent() builds a LocalEvent object and calls ref.set(event) including optional fields that can be undefined (venue, description, capacity, ticketClasses).
+- Same risk on updateLocalEvent() if partial input has undefined values.
+
+Human Action Needed:
+- After Claude ships the fix: ensure the fix is on the branch App Hosting deploys from (reported as 'live'). Redeploy if needed, then re-test create event.
+- Confirm whether main is auto-deployed or only 'live' is.
+
+Next Action for Claude:
+- Priority: fix Firestore undefined handling so POST /api/events succeeds when venue/description/capacity are omitted or partially filled.
+- Also harden update path. Optionally enable ignoreUndefinedProperties as a safety net.
+- After fix, continue any remaining Phase 2B polish if time allows.
+- Do not start Phase 2C yet.
 
 ### 2026-12-25 Daily Review (post Phase 2B completion)
 
@@ -117,15 +153,6 @@ Next Action for Claude:
 
 [2026-12-25] Human contribution
 Firebase App Hosting is set up from 'live' branch at https://events-manager--azur-bf829.us-east4.hosted.app/
-After configuring environment variables, submitting the event creation form on front end triggers 500 server errors in the App Hosting Logs: 
-Dec 25, 2026, 8:43:29 PM		
+After configuring environment variables, submitting the event creation form on front end triggers 500 server errors in the App Hosting Logs:
 [POST /api/events] [Error: Value for argument "data" is not a valid Firestore document. Cannot use "undefined" as a Firestore value (found in field "venue"). If you want to ignore undefined values, enable `ignoreUndefinedProperties`.]
-Log severity: ERROR	Dec 25, 2026, 8:43:29 PM	
-500
-POST
-https://events-manager-17097843603.us-east4.run.app/api/events
-Log severity: ERROR	Dec 25, 2026, 8:43:29 PM	
-500
-POST
-CDN
-https://events-manager--azur-bf829.us-east4.hosted.app/api/events
+500 POST https://events-manager-17097843603.us-east4.run.app/api/events
