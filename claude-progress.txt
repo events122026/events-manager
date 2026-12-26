@@ -13,40 +13,4 @@ Instructions for Claude:
 
 ### Current Status
 
-### [2026-12-25] Phase 2B – Firestore undefined fix + default ticket class + create form defaults
-
-**What was done:**
-- Fixed Firestore writes: added recursive `stripUndefined` in `createLocalEvent` and `updateLocalEvent` (`src/lib/firestore/events.ts`). Optional fields (venue, description, capacity, ticketClasses, etc.) are now omitted instead of written as `undefined`.
-- Enabled `ignoreUndefinedProperties: true` as defense-in-depth in `src/lib/firebase-admin.ts`.
-- Added Eventbrite ticket class support: new `CreateTicketClassPayload` / `EventbriteTicketClass` types and `createTicketClass()` in the Eventbrite service.
-- Updated `POST /api/events`:
-  - Extended Zod schema with optional `ticketClass` (donation/free/paid) and `online_url`.
-  - After successful Eventbrite event create, POSTs a ticket class (defaults to donation + free entry, name "General Admission", qty 100).
-  - Appends online URL to description HTML when provided.
-  - Stores ticket class info on the local document when creation succeeds.
-  - Returns a `warning` in the JSON if ticket class creation fails after the event exists (event is still returned).
-- Overhauled create form (`src/app/events/new/page.tsx`):
-  - Pre-fills all human-specified defaults (title, next Monday 09:00–10:00, America/Phoenix, description, capacity 100, online checked + Discord URL, full venue address, ticket donation).
-  - Removed currency input (always sends USD).
-  - Added online URL field (shown when online is checked), full venue fields, and ticket class controls (name, type donation/free/paid, quantity, price for paid).
-  - Client-side end > start validation; strips empty strings before send.
-
-**Files changed:**
-- `src/lib/firebase-admin.ts`
-- `src/lib/firestore/events.ts`
-- `src/lib/eventbrite/types.ts`
-- `src/lib/eventbrite/service.ts`
-- `src/app/api/events/route.ts`
-- `src/app/events/new/page.tsx`
-- `claude-progress.txt` (this file)
-
-**Blockers / notes:**
-- Edit page (`src/app/events/[id]/page.tsx`) was left as-is (no ticket/online fields mirrored) – low priority for this session.
-- App Hosting is reported to track the `live` branch. Human needs to merge main → live (or redeploy) and re-test create with/without venue and with the new defaults.
-
-**Next steps:**
-- Human: merge/redeploy to the App Hosting branch and re-test the create flow end-to-end.
-- Optional polish: mirror ticket/online fields on the edit page; add basic success/error UX improvements.
-- Do not start Phase 2C (HubSpot, webhooks, auth) until create/list is solid on live.
-
 (Claude: add your updates below this line)
