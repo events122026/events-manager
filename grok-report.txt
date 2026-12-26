@@ -115,5 +115,17 @@ Human Action Needed:
 Next Action for Claude:
 - Stand by for testing confirmation. Once Phase 2A is verified live, prepare Phase 2B (Frontend Dashboard) instructions.
 
-[2026-12-25] Human contribution (processed)
-Eventbrite token, Org ID, HubSpot token, email provider (RESEND) configured. Eventbrite org name shows personal profile (normal). Hosting = Firebase. App Hosting prompted for new vs existing database — instructions emailed.
+[2026-12-25] Human contribution
+Firebase App Hosting is set up from 'live' branch at https://events-manager--azur-bf829.us-east4.hosted.app/
+After configuring environment variables, submitting the event creation form on front end triggers 500 server errors in the App Hosting Logs: 
+Dec 25, 2026, 8:43:29 PM		
+[POST /api/events] [Error: Value for argument "data" is not a valid Firestore document. Cannot use "undefined" as a Firestore value (found in field "venue"). If you want to ignore undefined values, enable `ignoreUndefinedProperties`.]
+Log severity: ERROR	Dec 25, 2026, 8:43:29 PM	
+500
+POST
+https://events-manager-17097843603.us-east4.run.app/api/events
+Log severity: ERROR	Dec 25, 2026, 8:43:29 PM	
+500
+POST
+CDN
+https://events-manager--azur-bf829.us-east4.hosted.app/api/events
