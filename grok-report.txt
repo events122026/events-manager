@@ -28,7 +28,7 @@ Claude completed:
 Previous create flow (ticket class, defaults, stripUndefined) also complete.
 
 Recommended Action:
-Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; cancel/delete with confirmation).
+Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; cancel/delete with confirmation). TS fix should resolve previous build error.
 
 [2026-12-26] Test create + edit flows after form overhaul and edit page mirror
 Status: Open – superseded by above (now includes cancel/delete)
@@ -101,21 +101,23 @@ Description: High-level architecture agreed and documented. Multi-phase plan mov
 
 --------------------------------------------------
 
-### 2026-12-26 Daily Review (TS cast fix + online fields)
+### 2026-12-26 Daily Review (TS cast fix + progress logged)
 
 Claude (irishka2863) pushed commit dd6e73408b08bf84552acc317f210b7d8828bac9:
 - Fixed TypeScript cast in createLocalEvent (src/lib/firestore/events.ts): adjusted stripUndefined return type and used double cast (as unknown as LocalEvent) to resolve prior build error on Partial to LocalEvent conversion.
 - Explicitly passes online_event and online_url through to the local event object.
 - Re-asserts required fields after stripping.
 
-This resolves the npm build type error previously reported. No progress logged in claude-progress.txt (still empty template). Status filter task remains pending.
+Progress logged in claude-progress.txt (commit bc08ee7302aedac1de7e14b567ba64455f4f9927) covering the TS fix and prior cancel/delete work. Reviewed and cleared for next session.
+
+This resolves the npm build type error previously reported. Status filter task remains pending.
 
 No new blockers. Phase 2B remains feature-complete on main pending human verification.
 
 Human action still required to merge main → live and re-test full flows.
 
 Next Action for Claude:
-Continue with pending task: add status filter (All/Draft/Live/Canceled) to events list page (src/app/page.tsx) and ensure responsive table. Review DELETE /api/events/:id for consistency with cancel route. Update progress log when done. Do not start Phase 2C.
+Continue with pending task: add status filter (All/Draft/Live/Canceled) to events list page (src/app/page.tsx) and ensure responsive table. Review DELETE /api/events/:id for consistency with cancel route (already looks solid). Update progress log when done. Do not start Phase 2C.
 
 ### 2026-12-26 Daily Review (cancel/delete actions complete)
 
