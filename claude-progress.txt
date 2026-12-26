@@ -13,4 +13,42 @@ Instructions for Claude:
 
 ### Current Status
 
+### [2026-12-25] Phase 2B – Frontend Dashboard UI (complete)
+
+Implemented the admin dashboard frontend consuming the Phase 2A API routes.
+
+**What was done:**
+- Added Tailwind CSS setup (tailwind.config.ts, postcss.config.mjs, src/app/globals.css, updated package.json devDependencies, layout.tsx).
+- Event list page (src/app/page.tsx): fetches GET /api/events, displays table with status badges, title, start date, Eventbrite ID, Edit / View links. Loading + error states.
+- Create event page (src/app/events/new/page.tsx): form matching create payload (title, description, start/end datetime-local, timezone, currency, capacity, online_event, basic venue). POSTs to /api/events, redirects to edit on success.
+- Edit event page (src/app/events/[id]/page.tsx): pre-fills from GET /api/events/:id, PUTs updates, Publish button (POST /api/events/:id/publish) for drafts, Cancel/Delete with confirmation modal (DELETE /api/events/:id).
+- Clean professional Tailwind styling, client-side handling of loading/success/error, TypeScript throughout.
+- Navigation: list ↔ create ↔ edit.
+
+**Files created/changed:**
+- package.json (added Tailwind/PostCSS/Autoprefixer)
+- postcss.config.mjs (new)
+- tailwind.config.ts (new)
+- src/app/globals.css (new)
+- src/app/layout.tsx (import globals + body classes)
+- src/app/page.tsx (replaced with list)
+- src/app/events/new/page.tsx (new)
+- src/app/events/[id]/page.tsx (new)
+- claude-progress.txt (this update)
+
+**Decisions / notes:**
+- Used App Router client components for interactivity.
+- datetime-local inputs converted to/from ISO; timezone handled as string (defaults UTC).
+- Venue is basic (name/city/country) on create; not editable yet on update (backend update schema omits venue for now).
+- Public Eventbrite URL constructed as https://www.eventbrite.com/e/{id} when status=live.
+- If Firebase/env not ready, API calls will surface errors in the UI (as designed). Mocking not added; recommend local testing once Firebase is initialized.
+- No auth, webhooks, HubSpot, or emails (per instructions).
+
+**Blockers / next steps:**
+- Human must complete Firebase project init (new Native Firestore + App Hosting) and `npm install` (for Tailwind) then `npm run dev` to test end-to-end.
+- Ready for Phase 2B review / polish (e.g. richer ticket classes, venue editing, better date handling, confirmation toasts).
+- Once verified, Grok can prepare next phase instructions.
+
+--------------------------------------------------
+
 (Claude: add your updates below this line)
