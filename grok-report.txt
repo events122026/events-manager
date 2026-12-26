@@ -76,6 +76,21 @@ Description: High-level architecture agreed and documented. Multi-phase plan mov
 
 --------------------------------------------------
 
+### 2026-12-26 Daily Review (online fields storage for create)
+
+Commits by irishka2863 (5ca2285 then f599929):
+- Added online_event and online_url to LocalEvent type.
+- Updated POST /api/events to store online_event and online_url on the local event, and also store ticket class type + price_cents in the local ticketClasses array.
+
+This prepares the data model so the edit page can load and display online event fields. Edit page itself (src/app/events/[id]/page.tsx) is still the older version (has currency field, no online/venue/ticket fields).
+
+claude-progress.txt remains the empty template (no progress log in these commits).
+
+No new human action required. Existing open items for re-testing create on live still apply.
+
+Next Action for Claude:
+Continue polishing the edit page to mirror create form fields (load and display online_event/online_url, full venue, ticket class info; remove currency input; add validation). Update progress log when done.
+
 ### 2026-12-26 Daily Review (ticket class + create form complete)
 
 Commit 8eb5e5e4d82949e2431b8bd59bb708d0141e4dd2 by irishka2863 (followed by progress log bc297c5):
@@ -114,13 +129,14 @@ Firebase build after Claude's edits returned an error. Here is the log:
 Type error: Conversion of type 'Partial<Record<string, unknown>>' to type 'LocalEvent' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
   Type 'Partial<Record<string, unknown>>' is missing the following properties from type 'LocalEvent': id, eventbriteId, status, title, and 5 more.
 
-[0m [90m 71 |[39m   }[33m;[39m
- [90m 72 |[39m
-[31m[1m>[22m[39m[90m 73 |[39m   [36mconst[39m cleaned [33m=[39m stripUndefined(event [36mas[39m unknown [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m) [36mas[39m [33mLocalEvent[39m[33m;[39m
- [90m    |[39m                   [31m[1m^[22m[39m
- [90m 74 |[39m   [90m// Ensure required fields that must always exist[39m
- [90m 75 |[39m   cleaned[33m.[39mid [33m=[39m event[33m.[39mid[33m;[39m
- [90m 76 |[39m   cleaned[33m.[39meventbriteId [33m=[39m event[33m.[39meventbriteId[33m;[39m[0m
+
+\u001b[0m \u001b[90m 71 |\u001b[39m   }\u001b[33m;\u001b[39m
+ \u001b[90m 72 |\u001b[39m
+\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 73 |\u001b[39m   \u001b[36mconst\u001b[39m cleaned \u001b[33m=\u001b[39m stripUndefined(event \u001b[36mas\u001b[39m unknown \u001b[36mas\u001b[39m \u001b[33mRecord\u001b[39m\u001b[33m<\u001b[39m\u001b[33mstring\u001b[39m\u001b[33m,\u001b[39m unknown\u001b[33m>\u001b[39m) \u001b[36mas\u001b[39m \u001b[33mLocalEvent\u001b[39m\u001b[33m;\u001b[39m
+ \u001b[90m    |\u001b[39m                   \u001b[31m\u001b[1m^\u001b[22m\u001b[39m
+ \u001b[90m 74 |\u001b[39m   \u001b[90m// Ensure required fields that must always exist\u001b[39m
+ \u001b[90m 75 |\u001b[39m   cleaned\u001b[33m.\u001b[39mid \u001b[33m=\u001b[39m event\u001b[33m.\u001b[39mid\u001b[33m;\u001b[39m
+ \u001b[90m 76 |\u001b[39m   cleaned\u001b[33m.\u001b[39meventbriteId \u001b[33m=\u001b[39m event\u001b[33m.\u001b[39meventbriteId\u001b[33m;\u001b[39m\u001b[0m
 Next.js build worker exited with code: 1 and signal: null
 Restoring original next config in project root
 /layers/google.nodejs.firebasenextjs/npm_modules/node_modules/@apphosting/common/dist/index.js:64
