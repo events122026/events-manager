@@ -13,7 +13,24 @@ Instructions for Claude:
 
 ### Current Status
 
-(empty – ready for next update)
+[2026-12-26] Phase 2B polish: status filter + list page responsiveness
+- Added client-side status filter dropdown (All / Draft / Live / Canceled) to events list (`src/app/page.tsx`).
+  - "All" excludes soft-deleted records.
+  - Shows count of matching events.
+  - Empty state when filter yields no results.
+- Improved table responsiveness: overflow-x-auto wrapper, min-width, better spacing/typography, flex header on small screens.
+- Kept existing Cancel/Delete confirmation modals, View link (live + EB ID), Edit links, and action loading behavior unchanged.
+- Reviewed DELETE /api/events/:id route:
+  - Attempts Eventbrite cancel then delete when linked.
+  - Gracefully falls back to marking local status "canceled" (with clear message) if Eventbrite delete is blocked (common with free orders).
+  - Otherwise marks local status "deleted" via markEventDeleted.
+  - Consistent with the dedicated cancel route; no changes required.
+- Commit: 98f5f6eb (page.tsx).
+
+No blockers. Phase 2B CRUD + list polish is complete on main.
+Human still needs to merge/cherry-pick to `live` and re-test full flows (create, edit, publish, cancel, delete) on the hosted app.
+
+Next: await human verification on live. Do not start Phase 2C (webhooks, HubSpot, auth).
 
 --------------------------------------------------
 
