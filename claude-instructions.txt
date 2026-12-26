@@ -1,34 +1,34 @@
-Phase 2B – Frontend Dashboard UI
-===============================
+Phase 2B Polish – Frontend Dashboard Improvements
+============================================
 
-Phase 2A (Backend Core + Eventbrite Service) is complete and ready for testing once the human finishes Firebase setup. See grok-plan.txt for the full architecture.
+Phase 2B (Frontend Dashboard UI) is complete and committed. Phase 2A backend is also complete. The remaining blocker is human Firebase project initialization (new Native Firestore + App Hosting) for end-to-end testing.
 
-Your next task is to build the admin dashboard frontend.
+While waiting on that, focus on productive polish of the existing dashboard so it is ready for testing.
 
-Using Next.js App Router + Tailwind CSS, implement a clean, functional admin UI:
+Using the current Next.js App Router + Tailwind implementation, make these targeted improvements:
 
-1. Event list page:
-   - Display events from GET /api/events with status (draft / live / canceled), title, dates, Eventbrite ID, public URL if published.
-   - Simple table or card list. Include loading and error states.
+1. Ticket classes / pricing:
+   - Improve the create (and preferably edit) form to better support basic ticket classes (name, price, quantity/capacity). Match whatever the backend create/update payload currently accepts; if the backend is limited, document the gap clearly in claude-progress.txt.
 
-2. Create event form:
-   - Form fields matching the backend create payload (title, description, start/end datetime, venue/location, capacity, ticket classes/pricing, etc.).
-   - POST to /api/events. Show success with the created event ID and link to edit.
+2. Venue / location:
+   - Make venue fields editable on the edit page if the backend update endpoint supports it, or note the limitation.
 
-3. Edit event form (for an existing event):
-   - Prefill from GET /api/events/:id
-   - PUT to /api/events/:id
-   - Buttons for Publish (POST /api/events/:id/publish), Cancel/Delete (DELETE /api/events/:id) with confirmation modals.
+3. Dates & timezone:
+   - Improve display and editing of start/end datetimes (clearer formatting, timezone awareness or explicit UTC handling, validation that end > start).
 
-4. Basic navigation: home/list → create new → view/edit.
+4. Feedback:
+   - Add simple success toasts or inline confirmation messages after create/update/publish/delete actions (no heavy library required; a small client-side pattern is fine).
+
+5. Minor polish:
+   - Ensure loading, error, and empty states are clear on the list page.
+   - Basic accessibility (labels, button titles) and consistent spacing.
+   - Keep styling simple and professional.
 
 Requirements:
-- Use TypeScript and the existing API routes.
-- Tailwind for styling — keep it simple and professional, no over-design.
-- Client-side form validation (can use the same Zod schemas if exported, or basic checks).
-- Handle loading, success, and error feedback clearly.
-- Do not implement webhooks, HubSpot, emails, or auth yet (later phases).
-- If Firebase/env is not ready locally, mock the API responses or document how to run against local Next.js dev server.
-- Commit in logical increments and update claude-progress.txt when you finish a substantial portion or the phase.
+- Stay within the existing API routes and types. Do not change backend logic unless a small, safe fix is required and documented.
+- TypeScript throughout.
+- Commit in logical increments and update claude-progress.txt when you finish a substantial portion.
+- Do not implement webhooks, HubSpot sync, emails, or auth (later phases).
+- If you discover backend gaps that block a polish item, note them clearly rather than inventing unsupported fields.
 
-Focus only on the frontend dashboard that consumes the Phase 2A backend. When finished, note any decisions, missing pieces, or polish needed in claude-progress.txt.
+When finished, summarize decisions, remaining polish ideas, and any backend limitations in claude-progress.txt.
