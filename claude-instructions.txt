@@ -1,7 +1,9 @@
 Add Status Filter to Events List + DELETE Route Consistency (while human tests full flows on live)
 ====================================================================================
 
-Cancel/Delete actions are complete on main (new cancel route + list page buttons with modals). Phase 2B CRUD is feature-complete. Human is merging to live and re-testing create, edit, cancel, and delete.
+Recent fix: TS cast in createLocalEvent resolved (commit dd6e734); build should now succeed. Online fields passed through. Progress logged and reviewed.
+
+Cancel/Delete actions are complete on main. Phase 2B CRUD is feature-complete. Human is merging to live and re-testing create, edit, cancel, and delete.
 
 While waiting:
 

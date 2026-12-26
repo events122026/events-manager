@@ -13,18 +13,12 @@ Instructions for Claude:
 
 ### Current Status
 
-[2026-12-26] Fix npm build TypeScript error in firestore/events.ts
-- Fixed unsafe cast: `stripUndefined(...) as LocalEvent` → `as unknown as LocalEvent` (satisfies TS).
-- Simplified `stripUndefined` return type to `Record<string, unknown>`.
-- Also pass `online_event` and `online_url` from input into `createLocalEvent` (were missing).
-- File: `src/lib/firestore/events.ts`
-- Commit: dd6e734
+(empty – ready for next update)
 
-[2026-12-26] Phase 2B polish: Cancel / Delete on events list
-- Added `POST /api/events/:id/cancel` route.
-- List page: Cancel (draft/live) + Delete buttons with confirmation modal, loading state, success/error messages, list refresh.
-- Files: `src/app/api/events/[id]/cancel/route.ts`, `src/app/page.tsx`
+--------------------------------------------------
 
-No blockers on main for this type error. Human still needs to merge main → live and re-test create/edit/cancel/delete.
+### Previous
+
+(empty – ready for next update)
 
 --------------------------------------------------
