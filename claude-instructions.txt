@@ -1,29 +1,24 @@
-Add Cancel / Delete Actions to Events List (while human tests create+edit on live)
-====================================================================
+Add Status Filter to Events List + DELETE Route Consistency (while human tests full flows on live)
+====================================================================================
 
-Edit page polish is complete on main (mirrored create form fields, local ticket storage, validation). Human is merging to live and re-testing both create and edit flows.
+Cancel/Delete actions are complete on main (new cancel route + list page buttons with modals). Phase 2B CRUD is feature-complete. Human is merging to live and re-testing create, edit, cancel, and delete.
 
 While waiting:
 
-## Task: Add destructive actions to the list page
+## Task: Add status filter and polish list page
 
 File: `src/app/page.tsx` (events list)
 
-1. In the Actions column, add Cancel and Delete buttons (conditionally shown based on status where sensible: e.g. Cancel for live/draft, Delete for any).
-2. Use confirmation modals (simple, matching existing style — or inline confirm() if no modal component yet) before calling:
-   - POST /api/events/:id/cancel (or the existing cancel route if different — check API)
-   - DELETE /api/events/:id
-3. After success, refresh the list or optimistically update status / remove the row.
-4. Surface clear success/error messages (reuse patterns from edit page).
-5. Keep the table clean; disable buttons during request.
+1. Add a simple status filter dropdown (All / Draft / Live / Canceled) above the table that filters the displayed events client-side.
+2. Ensure the table is reasonably responsive (e.g., horizontal scroll on small screens or stacked layout if easy).
+3. Keep existing actions, modals, and View link behavior.
 
-## Additional small polish (if time)
-- Consistent loading/error states.
-- Ensure View link only for live events with EB ID (already present).
+## Additional check
+- Review the existing DELETE /api/events/:id route. Ensure it marks local status as "deleted" (or removes), attempts Eventbrite delete/cancel if linked (gracefully), and returns clear responses. Update if inconsistent with the new cancel route.
 
 ## Out of scope
 - Phase 2C (webhooks, HubSpot, auth)
-- New API routes unless the cancel/delete endpoints are missing (they should exist from 2A/2B).
-- Changing Eventbrite behavior beyond what the existing routes already do.
+- New major features
+- Deploying or touching the live branch
 
 Update `claude-progress.txt` when done. Do not deploy or touch the live branch.
