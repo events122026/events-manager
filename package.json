@@ -2,6 +2,17 @@
   "name": "events-manager",
   "version": "0.1.0",
   "private": true,
+  "description": "Admin dashboard for managing Eventbrite events with HubSpot CRM sync and attendee notifications.",
+  "homepage": "https://github.com/events122026/events-manager#readme",
+  "bugs": {
+    "url": "https://github.com/events122026/events-manager/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/events122026/events-manager.git"
+  },
+  "type": "commonjs",
+  "main": "index.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
