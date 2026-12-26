@@ -31,6 +31,8 @@ export function getDb(): Firestore {
   if (!db) {
     getFirebaseApp();
     db = getFirestore();
+    // Defense in depth: ignore undefined properties so optional fields don't crash writes.
+    db.settings({ ignoreUndefinedProperties: true });
   }
   return db;
 }

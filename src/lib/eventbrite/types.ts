@@ -55,6 +55,25 @@ export interface UpdateEventbriteEventPayload {
   }>;
 }
 
+export interface CreateTicketClassPayload {
+  ticket_class: {
+    name: string;
+    free?: boolean;
+    donation?: boolean;
+    quantity_total?: number;
+    cost?: string; // e.g. "USD,1000"
+  };
+}
+
+export interface EventbriteTicketClass {
+  id: string;
+  name: string;
+  free?: boolean;
+  donation?: boolean;
+  quantity_total?: number;
+  cost?: { value: number; currency: string; display: string } | null;
+}
+
 export interface EventbriteAttendee {
   id: string;
   profile: {

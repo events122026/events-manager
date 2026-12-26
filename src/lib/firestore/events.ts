@@ -18,6 +18,31 @@ function nowIso(): string {
 }
 
 /**
+ * Recursively strip keys whose value is undefined.
+ * Nested plain objects are cleaned; empty nested objects are omitted.
+ */
+function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value === undefined) continue;
+    if (
+      value !== null &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      !(value instanceof Date)
+    ) {
+      const nested = stripUndefined(value as Record<string, unknown>);
+      if (Object.keys(nested).length > 0) {
+        result[key] = nested;
+      }
+    } else {
+      result[key] = value;
+    }
+  }
+  return result as Partial<T>;
+}
+
+/**
  * Create a new local event document.
  */
 export async function createLocalEvent(
@@ -45,8 +70,21 @@ export async function createLocalEvent(
     updatedAt: timestamp,
   };
 
-  await ref.set(event);
-  return event;
+  const cleaned = stripUndefined(event as unknown as Record<string, unknown>) as LocalEvent;
+  // Ensure required fields that must always exist
+  cleaned.id = event.id;
+  cleaned.eventbriteId = event.eventbriteId;
+  cleaned.status = event.status;
+  cleaned.title = event.title;
+  cleaned.start = event.start;
+  cleaned.end = event.end;
+  cleaned.currency = event.currency;
+  cleaned.lastSyncedAt = event.lastSyncedAt;
+  cleaned.createdAt = event.createdAt;
+  cleaned.updatedAt = event.updatedAt;
+
+  await ref.set(cleaned);
+  return cleaned;
 }
 
 /**
@@ -69,12 +107,14 @@ export async function updateLocalEvent(
   const db = getDb();
   const ref = db.collection(COLLECTION).doc(id);
 
-  const updates = {
+  const updates = stripUndefined({
     ...input,
     updatedAt: nowIso(),
-  };
+  } as Record<string, unknown>);
 
-  await ref.update(updates);
+  if (Object.keys(updates).length > 0) {
+    await ref.update(updates);
+  }
 
   const updated = await getLocalEvent(id);
   if (!updated) {

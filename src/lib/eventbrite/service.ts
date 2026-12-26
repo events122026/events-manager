@@ -9,6 +9,8 @@ import type {
   EventbriteEvent,
   CreateEventbriteEventPayload,
   UpdateEventbriteEventPayload,
+  CreateTicketClassPayload,
+  EventbriteTicketClass,
   EventbriteAttendee,
   EventbriteOrder,
   EventbritePaginatedResponse,
@@ -24,6 +26,23 @@ export async function createEvent(
 ): Promise<EventbriteEvent> {
   return eventbriteFetch<EventbriteEvent>(
     `/organizations/${orgId()}/events/`,
+    {
+      method: "POST",
+      body: payload,
+    }
+  );
+}
+
+/**
+ * Create a ticket class for an existing event.
+ * Required for the event to be useful / publishable.
+ */
+export async function createTicketClass(
+  eventId: string,
+  payload: CreateTicketClassPayload
+): Promise<EventbriteTicketClass> {
+  return eventbriteFetch<EventbriteTicketClass>(
+    `/events/${eventId}/ticket_classes/`,
     {
       method: "POST",
       body: payload,
