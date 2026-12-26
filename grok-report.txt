@@ -17,21 +17,22 @@ Instructions for Grok:
 
 ### Open Items
 
-[2026-12-26] Test full Phase 2B flows (create, edit, cancel, delete) on live
+[2026-12-26] Test full Phase 2B flows (create, edit, cancel, delete, publish) on live
 Status: Open – code complete on main, needs human deploy + test
 Category: Testing & Deployment
 Description:
 Claude completed:
 - Edit page polish (mirrors create form).
 - Cancel/Delete actions on list page + new POST /api/events/:id/cancel route (commit 172acfbf).
-- TS cast fix in createLocalEvent (commit dd6e734) to resolve build error and pass online fields.
+- TS cast fix in createLocalEvent (commit dd6e734).
+- Publish route now ensures a ticket class exists before calling Eventbrite publish (commits ee2c201, bb5252b): lists tickets, creates default from local metadata or donation GA if missing, clearer error if no eventbriteId. Progress logged.
 Previous create flow (ticket class, defaults, stripUndefined) also complete.
 
 Recommended Action:
-Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; cancel/delete with confirmation). TS fix should resolve previous build error.
+Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, publish, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; publish succeeds even if initial ticket create failed; cancel/delete with confirmation).
 
 [2026-12-26] Test create + edit flows after form overhaul and edit page mirror
-Status: Open – superseded by above (now includes cancel/delete)
+Status: Open – superseded by above (now includes cancel/delete/publish)
 Category: Testing & Deployment
 Description:
 Claude completed edit page polish (commits ~2888dee / cb989bd):
@@ -118,6 +119,20 @@ Next.js build worker exited with code: 1 and signal: null
 
 ### 2026-12-26 Human contribution.
 Reconfigured Organization ID environmental variable.
+
+### 2026-12-26 Daily Review (publish ensures ticket class)
+
+Claude (irishka2863) fixed Eventbrite publish ARGUMENTS_ERROR (event.tickets MISSING):
+- Added listTicketClasses helper in src/lib/eventbrite/service.ts (commit ee2c201).
+- Updated POST /api/events/:id/publish (commit bb5252b): checks for existing tickets; if none, creates a default ticket class from local metadata (or donation/free General Admission), then publishes. Syncs local ticketClasses if needed. Clearer error when no eventbriteId. Returns note on ticket creation.
+- Progress logged (commit 77ed455). Reviewed and cleared.
+
+This makes publish resilient to earlier ticket-create failures. Phase 2B remains feature-complete on main.
+
+Human action still required to merge main → live and re-test full flows (especially publish).
+
+Next Action for Claude:
+Continue pending status filter on events list (src/app/page.tsx): dropdown All/Draft/Live/Canceled, client-side filter, responsive table. Review DELETE route consistency if not already solid. Update progress when done. Do not start Phase 2C.
 
 ### 2026-12-26 Daily Review (listTicketClasses helper for publish pre-check)
 
