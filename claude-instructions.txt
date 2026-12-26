@@ -1,68 +1,34 @@
-Finish Create Flow: Wire Ticket Class + Update Form UI
-=====================================================
+Polish Edit Page + UX while human verifies create on live
+=========================================================
 
-Previous commit (8bd36a6) partially addressed the priority fix:
-- Recursive stripUndefined is in createLocalEvent / updateLocalEvent.
-- ignoreUndefinedProperties is enabled.
-- createTicketClass + types exist in the Eventbrite service.
+The create flow fix (Firestore strip-undefined, default ticket class on Eventbrite, create form with human defaults) is complete on main (see recent commits by irishka2863 and claude-progress report).
 
-Still missing (required to close the live 500 and make events usable):
+Human is merging main → live and re-testing. While waiting:
 
-## 1. Wire ticket class into POST /api/events
+## Task: Mirror ticket / online fields on the edit page
 
-In `src/app/api/events/route.ts`:
+File: `src/app/events/[id]/page.tsx` (or equivalent edit form).
 
-- Extend the Zod schema with optional `ticketClass` and `online_url` as previously specified:
+1. Load existing event data (including ticketClasses and any online_url if stored).
+2. Show the same core fields as create, pre-filled from the local event:
+   - Title, start/end, timezone, description, capacity
+   - Online event checkbox + online venue URL (if present)
+   - Venue fields (name, address, city, region, postal, country)
+   - Ticket class: name, type (donation/free/paid), quantity, price if paid
+3. On save (PUT /api/events/:id):
+   - Send only defined values (client already strips empties; confirm server updateLocalEvent strips undefined).
+   - If ticket class changed, decide: update existing Eventbrite ticket class if possible, or note limitation (Eventbrite ticket class updates have constraints). For now, log and store locally; do not block the event update.
+4. Keep UX consistent with create form: loading states, validation (end > start), error display, success redirect or message.
+5. Currency remains hardcoded USD; no currency field.
 
-```ts
-ticketClass: z.object({
-  name: z.string().min(1).default("General Admission"),
-  type: z.enum(["donation", "free", "paid"]).default("donation"),
-  quantity_total: z.number().int().positive().default(100),
-  price_cents: z.number().int().nonnegative().optional(),
-}).optional(),
-online_url: z.string().url().optional(),
-```
+## Additional small polish (if time)
+- Improve error messages on create/edit (show Eventbrite/Firestore error text clearly).
+- Add a simple confirmation or toast on successful create/update.
+- Ensure list page shows status and Eventbrite ID cleanly.
 
-- After successful `eventbrite.createEvent`, call `eventbrite.createTicketClass` with:
-  - Default (if no ticketClass or type donation): `{ ticket_class: { name: "General Admission", donation: true, free: true, quantity_total: 100 } }`
-  - free: `{ name, free: true, quantity_total }`
-  - paid: `{ name, quantity_total, cost: "USD," + price_cents }`
+## Out of scope
+- Phase 2C (webhooks, HubSpot sync, auth)
+- Multiple ticket classes
+- Creating Eventbrite venues
 
-- If ticket class creation fails, still return the event with a `warning` field in the JSON (do not fail the whole request).
-
-- If `online_url` is provided, append a line to the Eventbrite description HTML (e.g. `<p>Join online: <a href="...">...</a></p>`).
-
-- Pass `ticketClasses` into `createLocalEvent` only when defined (stripUndefined will handle it).
-
-## 2. Update create form (`src/app/events/new/page.tsx`)
-
-Implement the exact defaults and fields from the previous instructions:
-
-- Pre-fill on load:
-  - title: "Creative Workshop"
-  - start/end: next Monday 09:00 / 10:00 local (helper: always the upcoming Monday, not today)
-  - timezone: "America/Phoenix"
-  - description: "Enjoy networking with creatives around the world!"
-  - capacity: 100
-  - online_event: true
-  - online_url: "https://discord.com/invite/kgEg647buC"
-  - venue: name "Azur Agency", address "1632 N Louis Ln", city "Tucson", region "Arizona", postalCode "85712", country "United States"
-
-- Remove the currency input entirely; always send `currency: "USD"`.
-
-- Add ticket section: name (default General Admission), type select (Donation / Free / Paid, default Donation), quantity (default 100), price_cents only when Paid.
-
-- Show online URL field when online is checked.
-
-- Expand venue fields to include address, region, postalCode.
-
-- On submit, build payload that never sends undefined; include ticketClass and online_url when set.
-
-- Keep existing loading / error / success / redirect behavior.
-
-## 3. Reporting
-
-Update `claude-progress.txt` with what you changed, any warnings chosen, and confirmation that a create should now succeed without Firestore undefined errors and with a ticket class.
-
-Do not start HubSpot, webhooks, or auth. Commit when the form + API are consistent and the undefined path is fully covered.
+Update `claude-progress.txt` when done. Do not deploy or touch the live branch.
