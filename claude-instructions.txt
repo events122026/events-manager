@@ -1,5 +1,5 @@
-Priority Fix: Firestore undefined + default Eventbrite ticket class
-=================================================================
+Priority Fix: Firestore undefined + default ticket class + create form UI
+=======================================================================
 
 Firebase App Hosting is live. Human re-tested:
 
@@ -7,6 +7,8 @@ Firebase App Hosting is live. Human re-tested:
 2. Filled venue → 500 on field "ticketClasses" (undefined)
 
 Same root cause: `createLocalEvent()` in `src/lib/firestore/events.ts` writes optional keys with value `undefined`. Firestore rejects them.
+
+Human also requested: update the create-event UI form so fields match what we send to Eventbrite / store locally, including ticket options (default = donation + free entry).
 
 ---
 
@@ -33,17 +35,11 @@ Same root cause: `createLocalEvent()` in `src/lib/firestore/events.ts` writes op
 
 ## Part B – Eventbrite: create a default ticket class after the event
 
-Eventbrite **requires at least one Ticket Class** before an event is useful / publishable. Ticket classes are **not** part of the create-event body; they are a second API call:
+Eventbrite **requires at least one Ticket Class** before an event is useful / publishable. Ticket classes are a second API call:
 
   POST /v3/events/{event_id}/ticket_classes/
 
-Create-event required fields (already mostly handled):
-- name.html
-- start: { timezone, utc }
-- end: { timezone, utc }
-- currency (e.g. "USD")
-
-**Human preference – default ticket is donation-type with free entry** when the client does not send ticket data:
+**Default when client does not override** (human preference – donation with free entry):
 
 ```json
 {
@@ -56,24 +52,80 @@ Create-event required fields (already mostly handled):
 }
 ```
 
-Notes:
-- `donation: true` makes it a donation ticket (attendees can give an optional amount).
-- `free: true` allows free entry (no forced payment).
-- Do **not** set `cost` on this default.
-- If the client later sends explicit paid tickets, use `cost` in Eventbrite format `"USD,1000"` ($10.00) and do not set `free: true` / `donation: true` unless requested.
+If the form sends an explicit ticket:
+- **donation**: `{ name, donation: true, free: true, quantity_total }` — no cost
+- **free**: `{ name, free: true, quantity_total }` — no cost, donation false/omitted
+- **paid**: `{ name, quantity_total, cost: "USD,1000" }` — amount in cents after comma; do not set free/donation
 
-Implementation guidance:
-1. Add `createTicketClass(eventId, payload)` to `src/lib/eventbrite/service.ts` (and types as needed).
-2. After successful `eventbrite.createEvent` in POST `/api/events`, call createTicketClass with the default donation + free GA ticket above (or with client-supplied ticket classes if present).
-3. Store a simple local copy of ticketClasses on the Firestore doc **only when defined** (array of { name, cost?, quantityTotal?, free?, donation? }).
-4. Do not block the whole create if ticket class fails after the event exists — log the error, return the event, and surface a warning in the JSON response so the UI can show it. (Or fail hard if you prefer consistency; document the choice in claude-progress.txt.)
+Implementation:
+1. Add `createTicketClass(eventId, payload)` to eventbrite service + types.
+2. After successful `createEvent`, create ticket class from form payload or the default above.
+3. Store ticketClasses on Firestore only when defined (strip undefined).
+4. If ticket class fails after event exists: log, return event + warning in JSON (document choice in progress log).
+
+Also extend POST `/api/events` Zod schema to accept optional ticket class fields, e.g.:
+
+```ts
+ticketClass: z.object({
+  name: z.string().min(1).default("General Admission"),
+  type: z.enum(["donation", "free", "paid"]).default("donation"),
+  quantity_total: z.number().int().positive().default(100),
+  price_cents: z.number().int().nonnegative().optional(), // for paid; convert to "USD,{cents}"
+}).optional()
+```
+
+Map `type` → Eventbrite flags as above. Currency for cost comes from the event currency field.
 
 ---
 
-## Part C – Out of scope for this task
+## Part C – Update create form UI (`src/app/events/new/page.tsx`)
 
-- Full multi-ticket UI can wait for polish.
-- Venue creation on Eventbrite (venue_id) is optional; local venue fields are fine for now.
-- Do not start HubSpot / webhooks.
+Make the form reflect real create fields. Keep it simple and professional (Tailwind).
 
-Commit the fix, update `claude-progress.txt`, and note that App Hosting may track the `live` branch — human must merge/redeploy after your commit lands on the deployed branch.
+**Core (required)**
+- Title *
+- Start * (datetime-local)
+- End * (datetime-local) — client-side validate end > start
+- Timezone (default UTC; prefer a short select of common zones or keep text input)
+- Currency (default USD, 3-letter)
+
+**Details**
+- Description (textarea)
+- Capacity (number, optional)
+- Online event (checkbox) — when checked, venue section can be collapsed/disabled or still optional
+
+**Venue (optional)** — only include defined keys in the payload
+- Name
+- Address (line)
+- City
+- Region / state
+- Postal code
+- Country
+
+**Ticket (one ticket class for now)**
+- Ticket name (default "General Admission")
+- Ticket type: select — **Donation (free entry)** | Free | Paid  
+  - Default selected: Donation (free entry)
+- Quantity total (default 100)
+- Price (shown only when type = Paid; number in major units e.g. dollars; convert to cents for API)
+
+**Payload rules**
+- Never send `undefined`. Omit empty optional strings; omit venue object if all venue fields empty; omit ticketClass only if you rely purely on server default (prefer always sending ticketClass from the form defaults so UI and API stay aligned).
+- Do not put `undefined` inside nested venue/ticket objects.
+
+**UX**
+- Clear labels and short helper text under ticket type (e.g. "Donation: attendees can enter free and optionally contribute").
+- Loading / error / success states as today.
+- After success, keep redirect to edit page.
+
+Optionally mirror the same ticket + fuller venue fields on the edit page if low effort; otherwise note as follow-up in claude-progress.txt.
+
+---
+
+## Part D – Out of scope
+
+- Multiple ticket classes UI
+- Eventbrite venue_id creation
+- HubSpot / webhooks / auth
+
+Commit in logical steps if useful (backend strip + ticket API, then form). Update `claude-progress.txt`. App Hosting may track `live` — human merges/redeploys after your commits.
