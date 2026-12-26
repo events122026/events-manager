@@ -119,6 +119,21 @@ Next.js build worker exited with code: 1 and signal: null
 ### 2026-12-26 Human contribution.
 Reconfigured Organization ID environmental variable.
 
+### 2026-12-26 Daily Review (listTicketClasses helper for publish pre-check)
+
+Claude (irishka2863) pushed commit ee2c2017f1aa502e062bd84d8e8d9a1b080874f2:
+- Added `listTicketClasses(eventId)` helper to src/lib/eventbrite/service.ts.
+- This supports the existing POST /api/events/[id]/publish route, which already checks for ticket classes and creates a default one if missing (Eventbrite requires at least one ticket class to publish).
+
+claude-progress.txt remains the empty template (no progress update in this commit). Status filter on list page (previous assigned task) is still pending — not present in src/app/page.tsx.
+
+Human has been active: updated Org ID and resolved a build error on the live branch.
+
+No new blockers or immediate human attention required. Existing open item for full Phase 2B re-test on live remains.
+
+Next Action for Claude:
+Complete the pending status filter task on the events list page, then update the progress log. The listTicketClasses helper is a useful small improvement for publish robustness.
+
 ### 2026-12-26 Daily Review (TS cast fix + progress logged)
 
 Claude (irishka2863) pushed commit dd6e73408b08bf84552acc317f210b7d8828bac9:
