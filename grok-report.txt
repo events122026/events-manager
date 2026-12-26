@@ -17,8 +17,20 @@ Instructions for Grok:
 
 ### Open Items
 
-[2026-12-26] Test create flow after ticket class + form overhaul
+[2026-12-26] Test create + edit flows after form overhaul and edit page mirror
 Status: Open – code complete on main, needs human deploy + test
+Category: Testing & Deployment
+Description:
+Claude completed edit page polish (commits ~2888dee / cb989bd):
+- Edit page now mirrors create form (timezone select, online fields, full venue, ticket class local-only, no currency, validation, UX).
+- PUT accepts and stores additional fields locally; Eventbrite updates for event-level fields where supported.
+Previous create flow (ticket class, defaults) also complete.
+
+Recommended Action:
+Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test both create and edit on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates).
+
+[2026-12-26] Test create flow after ticket class + form overhaul
+Status: Open – superseded by above (includes edit now)
 Category: Testing & Deployment
 Description:
 Commit 8eb5e5e (irishka2863) + progress update bc297c5 completed the remaining work:
@@ -75,6 +87,20 @@ Status: Resolved
 Description: High-level architecture agreed and documented. Multi-phase plan moved to grok-plan.txt. Claude now has focused Phase 2A prompt.
 
 --------------------------------------------------
+
+### 2026-12-26 Daily Review (edit page polish complete)
+
+Claude (irishka2863) completed Phase 2B edit page mirror to create form (commits 2888dee3 and progress update cb989bd):
+- Rewrote src/app/events/[id]/page.tsx: timezone select, online event checkbox + URL, full venue fieldset, ticket class fieldset (name/type/quantity/price), removed currency, client validation (end > start), loading/success/error UX, pre-fills from local data.
+- Expanded PUT /api/events/:id to accept venue, online_event, online_url, ticketClass; stores locally (ticket changes local-only with note; event-level fields pushed to Eventbrite when ID exists).
+- Types and POST already prepared for online fields + ticket metadata.
+
+List page remains clean (status + EB ID).
+
+No new blockers. Human action still required to merge main → live and re-test create + edit end-to-end.
+
+Next Action for Claude:
+While awaiting human verification on live: add cancel and delete actions (with confirmation modals) to the events list page, calling existing API routes. Improve any missing error feedback. Do not start Phase 2C.
 
 ### 2026-12-26 Daily Review (online fields storage for create)
 
