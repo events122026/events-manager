@@ -1,26 +1,23 @@
-Add Status Filter to Events List + DELETE Route Consistency (while human tests full flows on live)
+Implement Simple Admin Authentication (while human tests full Phase 2B flows on live)
 ====================================================================================
 
-Recent fix: Publish route now ensures a ticket class exists before Eventbrite publish (commits ee2c201, bb5252b). Progress logged and reviewed. TS cast fix earlier resolved build error.
-
-Cancel/Delete actions are complete on main. Phase 2B CRUD is feature-complete. Human is merging to live and re-testing create, edit, publish, cancel, and delete.
+Phase 2B is now fully feature-complete on main (CRUD + list polish including status filter). Human is merging to live and re-testing create, edit, publish, cancel, and delete.
 
 While waiting:
 
-## Task: Add status filter and polish list page
+## Task: Add minimal admin authentication
 
-File: `src/app/page.tsx` (events list)
+Use an environment variable (e.g. ADMIN_PASSWORD or ADMIN_API_KEY) for a simple shared secret.
 
-1. Add a simple status filter dropdown (All / Draft / Live / Canceled) above the table that filters the displayed events client-side.
-2. Ensure the table is reasonably responsive (e.g., horizontal scroll on small screens or stacked layout if easy).
-3. Keep existing actions, modals, and View link behavior.
+1. Protect API routes (src/app/api/events/*): require a valid Authorization header (Bearer token) or custom header matching the secret. Return 401 if missing/invalid. Keep it lightweight (no full session system yet).
+2. Add a basic login gate on the frontend pages (src/app/page.tsx and event create/edit pages): simple password form that sets a localStorage or cookie flag, and checks it before rendering the dashboard. Redirect or show login if not authenticated.
+3. Document the env var in a short comment or existing README section if easy.
 
-## Additional check
-- Review the existing DELETE /api/events/:id route. Ensure it marks local status as "deleted" (or removes), attempts Eventbrite delete/cancel if linked (gracefully), and returns clear responses. Update if inconsistent with the new cancel route.
+Keep the implementation minimal and secure enough for an internal admin tool. Do not build full OAuth, user management, or anything complex.
 
 ## Out of scope
-- Phase 2C (webhooks, HubSpot, auth)
-- New major features
+- Full Phase 2C (Eventbrite webhooks, HubSpot contact sync)
+- Major new features
 - Deploying or touching the live branch
 
 Update `claude-progress.txt` when done. Do not deploy or touch the live branch.
