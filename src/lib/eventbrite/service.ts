@@ -51,6 +51,18 @@ export async function createTicketClass(
 }
 
 /**
+ * List ticket classes for an event.
+ */
+export async function listTicketClasses(
+  eventId: string
+): Promise<EventbriteTicketClass[]> {
+  const data = await eventbriteFetch<{
+    ticket_classes?: EventbriteTicketClass[];
+  }>(`/events/${eventId}/ticket_classes/`);
+  return data.ticket_classes ?? [];
+}
+
+/**
  * Update an existing event.
  */
 export async function updateEvent(
