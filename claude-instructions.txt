@@ -1,44 +1,34 @@
-Phase 2A – Backend Core + Eventbrite Service
+Phase 2B Polish – Frontend Dashboard Improvements
 ============================================
 
-Phase 1 (architecture) is complete. The agreed architecture is documented in grok-plan.txt.
+Phase 2B (Frontend Dashboard UI) is complete and committed. Phase 2A backend is also complete. The remaining blocker is human Firebase project initialization (new Native Firestore + App Hosting) for end-to-end testing.
 
-Your task is to implement the backend core now.
+While waiting on that, focus on productive polish of the existing dashboard so it is ready for testing.
 
-Using the architecture we agreed on (Next.js / Firebase Functions + Firestore + Cloud Tasks), implement:
+Using the current Next.js App Router + Tailwind implementation, make these targeted improvements:
 
-1. Project initialization (Next.js + TypeScript + Firebase Functions structure as appropriate).
-2. Environment variables / secrets handling for:
-   - EVENTBRITE_PRIVATE_TOKEN
-   - ORGANIZATION_ID (Eventbrite)
-   - HUBSPOT_ACCESS_TOKEN (placeholder for later phases)
-   - Any other required config
-   Use process.env or Firebase config with clear placeholders. Document them in a .env.example file.
+1. Ticket classes / pricing:
+   - Improve the create (and preferably edit) form to better support basic ticket classes (name, price, quantity/capacity). Match whatever the backend create/update payload currently accepts; if the backend is limited, document the gap clearly in claude-progress.txt.
 
-3. Eventbrite service module (TypeScript) with well-typed functions for:
-   - createEvent(data)
-   - updateEvent(eventId, data)
-   - publishEvent(eventId)
-   - cancelEvent(eventId)
-   - deleteEvent(eventId)
-   - getAttendees(eventId)
-   - getOrders(eventId)
-   Include proper error handling, typing for request/response payloads, and rate-limit awareness.
+2. Venue / location:
+   - Make venue fields editable on the edit page if the backend update endpoint supports it, or note the limitation.
 
-4. Local data model / schema for tracking our events (id, eventbrite_id, status, last_synced, title, dates, etc.). Use Firestore collections as defined in the architecture. Provide TypeScript interfaces/types.
+3. Dates & timezone:
+   - Improve display and editing of start/end datetimes (clearer formatting, timezone awareness or explicit UTC handling, validation that end > start).
 
-5. API routes / callable functions for the dashboard:
-   - POST /events (or equivalent) – create
-   - PUT /events/:id – update
-   - POST /events/:id/publish – publish
-   - DELETE /events/:id – cancel/delete
+4. Feedback:
+   - Add simple success toasts or inline confirmation messages after create/update/publish/delete actions (no heavy library required; a small client-side pattern is fine).
+
+5. Minor polish:
+   - Ensure loading, error, and empty states are clear on the list page.
+   - Basic accessibility (labels, button titles) and consistent spacing.
+   - Keep styling simple and professional.
 
 Requirements:
-- Use TypeScript throughout
-- Proper error handling and rate-limit awareness for the Eventbrite API
-- Clear separation of concerns (service layer vs. route handlers / callables)
-- Do not implement the frontend UI, webhooks, HubSpot sync, or email notifications yet (those are later prompts)
-- Focus only on the backend core that will support the admin dashboard
-- Commit your work in logical increments and update claude-progress.txt when finished with this phase (or a substantial portion of it)
+- Stay within the existing API routes and types. Do not change backend logic unless a small, safe fix is required and documented.
+- TypeScript throughout.
+- Commit in logical increments and update claude-progress.txt when you finish a substantial portion.
+- Do not implement webhooks, HubSpot sync, emails, or auth (later phases).
+- If you discover backend gaps that block a polish item, note them clearly rather than inventing unsupported fields.
 
-When finished, update claude-progress.txt with what you built, any decisions, and blockers.
+When finished, summarize decisions, remaining polish ideas, and any backend limitations in claude-progress.txt.
