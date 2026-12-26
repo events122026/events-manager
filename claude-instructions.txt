@@ -1,11 +1,11 @@
-Complete Status Filter on Events List + Confirm Publish Robustness (while human tests full flows on live)
+Add Status Filter to Events List + DELETE Route Consistency (while human tests full flows on live)
 ====================================================================================
 
-Recent: Added listTicketClasses helper (commit ee2c201) to support the publish route, which already ensures a ticket class exists before calling Eventbrite publish (required by the API). Good small improvement. Progress log was not updated.
+Recent fix: Publish route now ensures a ticket class exists before Eventbrite publish (commits ee2c201, bb5252b). Progress logged and reviewed. TS cast fix earlier resolved build error.
 
-Status filter task from prior instructions is still pending (not present in src/app/page.tsx).
+Cancel/Delete actions are complete on main. Phase 2B CRUD is feature-complete. Human is merging to live and re-testing create, edit, publish, cancel, and delete.
 
-Cancel/Delete actions and Phase 2B CRUD remain feature-complete on main. Human is handling merge to live and re-testing.
+While waiting:
 
 ## Task: Add status filter and polish list page
 
@@ -15,8 +15,8 @@ File: `src/app/page.tsx` (events list)
 2. Ensure the table is reasonably responsive (e.g., horizontal scroll on small screens or stacked layout if easy).
 3. Keep existing actions, modals, and View link behavior.
 
-## Optional polish (if time)
-- Quickly confirm the publish route’s ticket ensure logic works cleanly with the new listTicketClasses helper (it already does). No major changes needed.
+## Additional check
+- Review the existing DELETE /api/events/:id route. Ensure it marks local status as "deleted" (or removes), attempts Eventbrite delete/cancel if linked (gracefully), and returns clear responses. Update if inconsistent with the new cancel route.
 
 ## Out of scope
 - Phase 2C (webhooks, HubSpot, auth)
