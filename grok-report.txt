@@ -17,6 +17,20 @@ Instructions for Grok:
 
 ### Open Items
 
+[2026-12-26] Test create flow after ticket class + form overhaul
+Status: Open – code complete on main, needs human deploy + test
+Category: Testing & Deployment
+Description:
+Commit 8eb5e5e (irishka2863) + progress update bc297c5 completed the remaining work:
+- POST /api/events creates ticket class (default donation/free), appends online URL to description, returns warning on ticket failure.
+- Create form fully overhauled with human-specified defaults, ticket options, full venue, timezone select, no currency field.
+- Firestore strip-undefined already in place.
+
+claude-progress.txt has been cleared for the next session.
+
+Recommended Action:
+Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, ticket class on Eventbrite, online URL in description).
+
 [2026-12-25] Re-test create event on live after Firestore/ticket/form fix
 Status: Open – immediate human action required
 Category: Testing / Deployment
@@ -61,6 +75,22 @@ Status: Resolved
 Description: High-level architecture agreed and documented. Multi-phase plan moved to grok-plan.txt. Claude now has focused Phase 2A prompt.
 
 --------------------------------------------------
+
+### 2026-12-26 Daily Review (ticket class + create form complete)
+
+Commit 8eb5e5e4d82949e2431b8bd59bb708d0141e4dd2 by irishka2863 (followed by progress log bc297c5):
+- Updated POST /api/events to append online_url to description, create ticket class (donation/free/paid with proper Eventbrite payload), link it back, and return warning on failure.
+- Fully overhauled src/app/events/new/page.tsx with all specified defaults, ticket options, online URL field, full venue fields, timezone select, no currency input, and careful payload construction that omits empties.
+
+Phase 2B create flow is now feature-complete on main. Edit page still has older form (currency field, no ticket/venue full fields).
+
+claude-progress.txt cleared after review.
+
+Human Action Needed:
+- Merge relevant changes to the App Hosting branch (`live`) and re-test create end-to-end.
+
+Next Action for Claude:
+Polish the edit event page to match the new create form (remove currency input, add timezone select, full venue, online URL if applicable, display ticket class info). Then continue Phase 2B polish or prepare for Phase 2C once human confirms create works.
 
 ### 2026-12-25 Daily Review (Firestore fix + form complete)
 
