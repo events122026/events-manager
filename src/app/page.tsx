@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import type { LocalEvent } from '@/lib/types/event';
+
+type StatusFilter = 'all' | 'draft' | 'live' | 'canceled';
 
 export default function Home() {
   const [events, setEvents] = useState<LocalEvent[]>([]);
@@ -11,6 +13,7 @@ export default function Home() {
   const [message, setMessage] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ id: string; action: 'cancel' | 'delete'; title: string } | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const loadEvents = async () => {
     setLoading(true);
@@ -30,6 +33,14 @@ export default function Home() {
   useEffect(() => {
     loadEvents();
   }, []);
+
+  const filteredEvents = useMemo(() => {
+    if (statusFilter === 'all') {
+      // Exclude soft-deleted records from the default "all" view
+      return events.filter((e) => e.status !== 'deleted');
+    }
+    return events.filter((e) => e.status === statusFilter);
+  }, [events, statusFilter]);
 
   const handleAction = async (id: string, action: 'cancel' | 'delete') => {
     setActionLoading(id);
@@ -52,12 +63,12 @@ export default function Home() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <div className="flex justify-between items-center mb-6">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <h1 className="text-3xl font-bold">Events</h1>
         <Link
           href="/events/new"
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap"
         >
           Create New Event
         </Link>
@@ -66,86 +77,114 @@ export default function Home() {
       {loading && <p>Loading events...</p>}
       {error && <p className="text-red-600 mb-4 p-3 bg-red-50 rounded">Error: {error}</p>}
       {message && <p className="text-green-600 mb-4 p-3 bg-green-50 rounded">{message}</p>}
-      {!loading && !error && events.length === 0 && <p>No events yet. Create one to get started.</p>}
+      {!loading && !error && events.filter((e) => e.status !== 'deleted').length === 0 && (
+        <p>No events yet. Create one to get started.</p>
+      )}
 
-      {!loading && events.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-gray-300 bg-white">
-            <thead>
-              <tr className="bg-gray-100">
-                <th className="border p-3 text-left">Title</th>
-                <th className="border p-3 text-left">Status</th>
-                <th className="border p-3 text-left">Start</th>
-                <th className="border p-3 text-left">Eventbrite ID</th>
-                <th className="border p-3 text-left">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((event) => {
-                const isBusy = actionLoading === event.id;
-                const canCancel = event.status === 'live' || event.status === 'draft';
-                return (
-                  <tr key={event.id} className="hover:bg-gray-50">
-                    <td className="border p-3">{event.title}</td>
-                    <td className="border p-3">
-                      <span
-                        className={`px-2 py-1 rounded text-xs font-medium ${
-                          event.status === 'live'
-                            ? 'bg-green-100 text-green-800'
-                            : event.status === 'draft'
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : event.status === 'canceled'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-gray-100 text-gray-800'
-                        }`}
-                      >
-                        {event.status}
-                      </span>
-                    </td>
-                    <td className="border p-3">{new Date(event.start).toLocaleString()}</td>
-                    <td className="border p-3 font-mono text-sm">{event.eventbriteId || '—'}</td>
-                    <td className="border p-3 space-x-2">
-                      <Link href={`/events/${event.id}`} className="text-blue-600 hover:underline">
-                        Edit
-                      </Link>
-                      {event.status === 'live' && event.eventbriteId && (
-                        <a
-                          href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-green-600 hover:underline"
-                        >
-                          View
-                        </a>
-                      )}
-                      {canCancel && (
-                        <button
-                          onClick={() => setConfirm({ id: event.id, action: 'cancel', title: event.title })}
-                          disabled={isBusy}
-                          className="text-orange-600 hover:underline disabled:opacity-50"
-                        >
-                          Cancel
-                        </button>
-                      )}
-                      <button
-                        onClick={() => setConfirm({ id: event.id, action: 'delete', title: event.title })}
-                        disabled={isBusy}
-                        className="text-red-600 hover:underline disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
-                    </td>
+      {!loading && events.filter((e) => e.status !== 'deleted').length > 0 && (
+        <>
+          <div className="mb-4 flex items-center gap-3">
+            <label htmlFor="status-filter" className="text-sm font-medium text-gray-700">
+              Status:
+            </label>
+            <select
+              id="status-filter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              className="border border-gray-300 rounded px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">All</option>
+              <option value="draft">Draft</option>
+              <option value="live">Live</option>
+              <option value="canceled">Canceled</option>
+            </select>
+            <span className="text-sm text-gray-500">
+              {filteredEvents.length} event{filteredEvents.length !== 1 ? 's' : ''}
+            </span>
+          </div>
+
+          {filteredEvents.length === 0 ? (
+            <p className="text-gray-600">No events match the selected status.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-gray-200">
+              <table className="w-full border-collapse bg-white min-w-[640px]">
+                <thead>
+                  <tr className="bg-gray-100">
+                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Title</th>
+                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Status</th>
+                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Start</th>
+                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Eventbrite ID</th>
+                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Actions</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody>
+                  {filteredEvents.map((event) => {
+                    const isBusy = actionLoading === event.id;
+                    const canCancel = event.status === 'live' || event.status === 'draft';
+                    return (
+                      <tr key={event.id} className="hover:bg-gray-50 border-b border-gray-100 last:border-b-0">
+                        <td className="p-3 text-sm">{event.title}</td>
+                        <td className="p-3">
+                          <span
+                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                              event.status === 'live'
+                                ? 'bg-green-100 text-green-800'
+                                : event.status === 'draft'
+                                ? 'bg-yellow-100 text-yellow-800'
+                                : event.status === 'canceled'
+                                ? 'bg-red-100 text-red-800'
+                                : 'bg-gray-100 text-gray-800'
+                            }`}
+                          >
+                            {event.status}
+                          </span>
+                        </td>
+                        <td className="p-3 text-sm whitespace-nowrap">{new Date(event.start).toLocaleString()}</td>
+                        <td className="p-3 font-mono text-xs">{event.eventbriteId || '—'}</td>
+                        <td className="p-3 text-sm space-x-2 whitespace-nowrap">
+                          <Link href={`/events/${event.id}`} className="text-blue-600 hover:underline">
+                            Edit
+                          </Link>
+                          {event.status === 'live' && event.eventbriteId && (
+                            <a
+                              href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-green-600 hover:underline"
+                            >
+                              View
+                            </a>
+                          )}
+                          {canCancel && (
+                            <button
+                              onClick={() => setConfirm({ id: event.id, action: 'cancel', title: event.title })}
+                              disabled={isBusy}
+                              className="text-orange-600 hover:underline disabled:opacity-50"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setConfirm({ id: event.id, action: 'delete', title: event.title })}
+                            disabled={isBusy}
+                            className="text-red-600 hover:underline disabled:opacity-50"
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
 
       {confirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md mx-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full">
             <h2 className="text-lg font-bold mb-2">
               Confirm {confirm.action === 'cancel' ? 'Cancel' : 'Delete'}
             </h2>
