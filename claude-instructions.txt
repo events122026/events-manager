@@ -1,25 +1,48 @@
-Implement Simple Admin Authentication (while human tests full Phase 2B flows on live)
+Improve Publish Error for EVENT_TAX_SETTINGS_MISSING + continue simple admin auth
 ====================================================================================
 
-Phase 2B is feature-complete on main (CRUD + list polish + status filter + publish ticket ensure + donation payload fix). Human is merging to live and re-testing create, edit, publish, cancel, and delete.
+Context (human testing):
+Publish fails with Eventbrite 400:
+  event.tax_settings → EVENT_TAX_SETTINGS_MISSING
 
-Recent note: You fixed the donation ticket payload (do not set free=true on donation tickets to avoid Eventbrite DONATION_AND_FREE). Good catch — applied in both create and publish routes. Please log it in claude-progress.txt along with the auth work.
+This is NOT a missing field on create-event. Eventbrite requires per-event Tax Settings
+to be completed (UI: Payments & Tax → Tax Settings) before publish, especially for US
+organizers / online events. There is no well-documented public API to set tax_settings.
 
-While waiting:
+Organizer profile (for messaging/docs only — do not invent API tax payloads):
+- Location: Arizona, US
+- Nonprofit: Yes
+- Primary ticket types: free / donation
 
-## Task: Add minimal admin authentication
+Create-event required fields remain: name.html, start (timezone+utc), end (timezone+utc),
+currency. Ticket class before publish is already handled. Tax settings are the remaining gate.
 
-Use an environment variable (e.g. ADMIN_PASSWORD or ADMIN_API_KEY) for a simple shared secret.
+## Task A (priority): Better publish error for tax settings
 
-1. Protect API routes (src/app/api/events/*): require a valid Authorization header (Bearer token) or custom header matching the secret. Return 401 if missing/invalid. Keep it lightweight (no full session system yet). Apply consistently to GET/POST/PUT/DELETE/publish/cancel routes.
-2. Add a basic login gate on the frontend pages (src/app/page.tsx and event create/edit pages): simple password form that sets a localStorage or cookie flag, and checks it before rendering the dashboard. Redirect or show login if not authenticated. Clear the flag on logout if easy.
-3. Document the env var briefly (comment near the check or in README/.env.example if straightforward).
+In POST /api/events/:id/publish (and the EventbriteApiError handler path):
 
-Keep the implementation minimal and secure enough for an internal admin tool. Do not build full OAuth, user management, or anything complex.
+1. When Eventbrite returns ARGUMENTS_ERROR / EVENT_TAX_SETTINGS_MISSING (or message contains
+   tax_settings / EVENT_TAX_SETTINGS_MISSING), return a clear 400 JSON response, e.g.:
+   {
+     "error": "Eventbrite tax settings required",
+     "message": "Complete Tax Settings for this event in Eventbrite before publishing. Open the event in Eventbrite → Payments & Tax → Tax Settings, answer the questions (Arizona / nonprofit as applicable), Save, then retry Publish.",
+     "code": "EVENT_TAX_SETTINGS_MISSING",
+     "eventbriteId": "..."
+   }
+2. Do not invent or POST undocumented tax_settings payloads.
+3. Keep existing ticket-class ensure logic.
+
+## Task B (while waiting): Simple admin auth (previous assignment)
+
+If Task A is done and time remains, continue:
+- ADMIN_PASSWORD or ADMIN_API_KEY env var
+- Protect API routes under src/app/api/events/* (Bearer or custom header, 401 if missing)
+- Minimal frontend password gate (localStorage/cookie) on list/create/edit pages
+- Brief env documentation
 
 ## Out of scope
-- Full Phase 2C (Eventbrite webhooks, HubSpot contact sync)
-- Major new features
+- Phase 2C (webhooks, HubSpot)
+- Undocumented tax_settings API experiments
 - Deploying or touching the live branch
 
-Update `claude-progress.txt` when done (include the donation fix note). Do not deploy or touch the live branch.
+Update claude-progress.txt when done.
