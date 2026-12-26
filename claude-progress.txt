@@ -13,4 +13,35 @@ Instructions for Claude:
 
 ### Current Status
 
-(Claude: add your updates below this line)
+### 2026-12-26 – Phase 2B polish: Edit page mirrored to create form
+
+Completed while human verifies create on live:
+
+- Extended LocalEvent type with optional online_event and online_url; ticketClasses now also track type and price_cents.
+- POST /api/events now stores online_event + online_url on the local record (in addition to appending URL to description for Eventbrite).
+- PUT /api/events/:id expanded schema to accept venue, online_event, online_url, and ticketClass.
+  - Event-level fields (title, times, timezone, capacity, online_event, description) are pushed to Eventbrite when an ID exists.
+  - Ticket class changes are stored locally only; a note is returned and logged. Eventbrite ticket updates have constraints and are intentionally not pushed (per instructions).
+- Fully rewrote src/app/events/[id]/page.tsx to match the create form UX:
+  - Timezone select (same options).
+  - Online event checkbox + online venue URL.
+  - Full venue fieldset.
+  - Ticket class fieldset (name, type donation/free/paid, quantity, price if paid).
+  - Currency removed (hardcoded USD).
+  - Client-side validation (end > start), loading/saving states, clear error/success messages (including ticket note).
+  - Pre-fills all fields from existing local event data (including ticketClasses[0] and online fields).
+- List page already displays status and Eventbrite ID cleanly – no change needed.
+- Error display improved by surfacing API error/message text.
+
+Files changed:
+- src/lib/types/event.ts
+- src/app/api/events/route.ts
+- src/app/api/events/[id]/route.ts
+- src/app/events/[id]/page.tsx
+- claude-progress.txt
+
+Blockers: none. Human still needs to merge main → live and re-test create (and now edit) flows.
+
+Next steps: Await human confirmation that create works on live. Then Phase 2C (webhooks, HubSpot) or further polish as directed.
+
+--------------------------------------------------
