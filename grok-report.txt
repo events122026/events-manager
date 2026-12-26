@@ -106,3 +106,30 @@ Human Action Needed:
 
 Next Action for Claude:
 While waiting for human re-test: polish the edit page to support viewing/editing ticket class and online URL (mirror create form fields where sensible), and add basic client-side validation/error UX improvements. Do not start Phase 2C (webhooks/HubSpot) until create is verified on live.
+
+### 2026-12-25 Human test.
+Firebase build after Claude's edits returned an error. Here is the log:
+
+./src/lib/firestore/events.ts:73:19
+Type error: Conversion of type 'Partial<Record<string, unknown>>' to type 'LocalEvent' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Partial<Record<string, unknown>>' is missing the following properties from type 'LocalEvent': id, eventbriteId, status, title, and 5 more.
+
+[0m [90m 71 |[39m   }[33m;[39m
+ [90m 72 |[39m
+[31m[1m>[22m[39m[90m 73 |[39m   [36mconst[39m cleaned [33m=[39m stripUndefined(event [36mas[39m unknown [36mas[39m [33mRecord[39m[33m<[39m[33mstring[39m[33m,[39m unknown[33m>[39m) [36mas[39m [33mLocalEvent[39m[33m;[39m
+ [90m    |[39m                   [31m[1m^[22m[39m
+ [90m 74 |[39m   [90m// Ensure required fields that must always exist[39m
+ [90m 75 |[39m   cleaned[33m.[39mid [33m=[39m event[33m.[39mid[33m;[39m
+ [90m 76 |[39m   cleaned[33m.[39meventbriteId [33m=[39m event[33m.[39meventbriteId[33m;[39m[0m
+Next.js build worker exited with code: 1 and signal: null
+Restoring original next config in project root
+/layers/google.nodejs.firebasenextjs/npm_modules/node_modules/@apphosting/common/dist/index.js:64
+                reject(new Error(`Build process exited with error code ${code}.`));
+                       ^
+
+Error: Build process exited with error code 1.
+    at ChildProcess.<anonymous> (/layers/google.nodejs.firebasenextjs/npm_modules/node_modules/@apphosting/common/dist/index.js:64:24)
+    at ChildProcess.emit (node:events:514:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:324:12)
+
+Node.js v24.23.0
