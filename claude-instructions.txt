@@ -43,26 +43,29 @@ Create-event required fields (already mostly handled):
 - end: { timezone, utc }
 - currency (e.g. "USD")
 
-Recommended **default free ticket class** when the client does not send ticket data:
+**Human preference – default ticket is donation-type with free entry** when the client does not send ticket data:
 
 ```json
 {
   "ticket_class": {
     "name": "General Admission",
+    "donation": true,
     "free": true,
     "quantity_total": 100
   }
 }
 ```
 
-If the client later sends paid tickets, use:
-- `cost`: string in Eventbrite money format `"USD,1000"` = $10.00 (amount in cents after the comma)
-- do **not** set `free: true` when cost is set
+Notes:
+- `donation: true` makes it a donation ticket (attendees can give an optional amount).
+- `free: true` allows free entry (no forced payment).
+- Do **not** set `cost` on this default.
+- If the client later sends explicit paid tickets, use `cost` in Eventbrite format `"USD,1000"` ($10.00) and do not set `free: true` / `donation: true` unless requested.
 
 Implementation guidance:
 1. Add `createTicketClass(eventId, payload)` to `src/lib/eventbrite/service.ts` (and types as needed).
-2. After successful `eventbrite.createEvent` in POST `/api/events`, call createTicketClass with the default free GA ticket (or with client-supplied ticket classes if present).
-3. Store a simple local copy of ticketClasses on the Firestore doc **only when defined** (array of { name, cost?, quantityTotal?, free? }).
+2. After successful `eventbrite.createEvent` in POST `/api/events`, call createTicketClass with the default donation + free GA ticket above (or with client-supplied ticket classes if present).
+3. Store a simple local copy of ticketClasses on the Firestore doc **only when defined** (array of { name, cost?, quantityTotal?, free?, donation? }).
 4. Do not block the whole create if ticket class fails after the event exists — log the error, return the event, and surface a warning in the JSON response so the UI can show it. (Or fail hard if you prefer consistency; document the choice in claude-progress.txt.)
 
 ---
