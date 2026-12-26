@@ -11,6 +11,33 @@ import { EventbriteApiError } from "@/lib/eventbrite/types";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+/** Build Eventbrite ticket_class payload. Donation must NOT also set free. */
+function buildTicketPayload(tc: {
+  name?: string;
+  type?: "donation" | "free" | "paid";
+  quantityTotal?: number;
+  price_cents?: number;
+} | undefined): CreateTicketClassPayload {
+  const type = tc?.type ?? "donation";
+  const ticket_class: CreateTicketClassPayload["ticket_class"] = {
+    name: tc?.name || "General Admission",
+    quantity_total: tc?.quantityTotal ?? 100,
+  };
+
+  if (type === "donation") {
+    ticket_class.donation = true;
+    // Do not set free: true — Eventbrite returns DONATION_AND_FREE
+  } else if (type === "free") {
+    ticket_class.free = true;
+  } else if (type === "paid" && tc?.price_cents != null) {
+    ticket_class.cost = `USD,${tc.price_cents}`;
+  } else {
+    ticket_class.donation = true;
+  }
+
+  return { ticket_class };
+}
+
 export async function POST(
   _req: NextRequest,
   context: RouteContext
@@ -45,28 +72,7 @@ export async function POST(
     try {
       const existing = await eventbrite.listTicketClasses(local.eventbriteId);
       if (existing.length === 0) {
-        const tc = local.ticketClasses?.[0];
-        const payload: CreateTicketClassPayload = {
-          ticket_class: {
-            name: tc?.name || "General Admission",
-            quantity_total: tc?.quantityTotal ?? 100,
-          },
-        };
-
-        const type = tc?.type ?? "donation";
-        if (type === "donation") {
-          payload.ticket_class.donation = true;
-          payload.ticket_class.free = true;
-        } else if (type === "free") {
-          payload.ticket_class.free = true;
-        } else if (type === "paid" && tc?.price_cents != null) {
-          payload.ticket_class.cost = `USD,${tc.price_cents}`;
-        } else {
-          // Safe default so publish can succeed
-          payload.ticket_class.donation = true;
-          payload.ticket_class.free = true;
-        }
-
+        const payload = buildTicketPayload(local.ticketClasses?.[0]);
         const created = await eventbrite.createTicketClass(
           local.eventbriteId,
           payload
@@ -74,14 +80,17 @@ export async function POST(
         ticketNote = `Created missing ticket class "${created.name}" on Eventbrite before publish.`;
         console.log(`[POST /api/events/${id}/publish] ${ticketNote}`);
 
-        // Keep local in sync if we had no ticket metadata
         if (!local.ticketClasses?.length) {
           await updateLocalEvent(id, {
             ticketClasses: [
               {
                 name: created.name,
                 quantityTotal: created.quantity_total,
-                type: type === "paid" ? "paid" : type,
+                type: created.donation
+                  ? "donation"
+                  : created.free
+                    ? "free"
+                    : "paid",
                 cost:
                   created.free || created.donation
                     ? "free"

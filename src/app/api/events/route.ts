@@ -48,6 +48,33 @@ const createSchema = z.object({
   ticketClass: ticketClassSchema.optional(),
 });
 
+/** Build Eventbrite ticket_class payload. Donation must NOT also set free. */
+function buildTicketPayload(tcInput: {
+  name: string;
+  type: "donation" | "free" | "paid";
+  quantity_total: number;
+  price_cents?: number;
+}): CreateTicketClassPayload {
+  const ticket_class: CreateTicketClassPayload["ticket_class"] = {
+    name: tcInput.name,
+    quantity_total: tcInput.quantity_total,
+  };
+
+  if (tcInput.type === "donation") {
+    ticket_class.donation = true;
+    // Do not set free: true — Eventbrite returns DONATION_AND_FREE
+  } else if (tcInput.type === "free") {
+    ticket_class.free = true;
+  } else if (tcInput.type === "paid" && tcInput.price_cents != null) {
+    ticket_class.cost = `USD,${tcInput.price_cents}`;
+  } else {
+    // Fallback: donation-only (valid for publish)
+    ticket_class.donation = true;
+  }
+
+  return { ticket_class };
+}
+
 export async function GET() {
   try {
     const events = await listLocalEvents();
@@ -79,7 +106,9 @@ export async function POST(req: NextRequest) {
     let descriptionHtml = data.description || "";
     if (data.online_url) {
       const joinLine = `<p>Join online: <a href="${data.online_url}">${data.online_url}</a></p>`;
-      descriptionHtml = descriptionHtml ? `${descriptionHtml}${joinLine}` : joinLine;
+      descriptionHtml = descriptionHtml
+        ? `${descriptionHtml}${joinLine}`
+        : joinLine;
     }
 
     // 1. Create local record first (ticketClasses stored after EB success)
@@ -127,27 +156,18 @@ export async function POST(req: NextRequest) {
       quantity_total: 100,
     };
 
-    const ticketPayload: CreateTicketClassPayload = {
-      ticket_class: {
-        name: tcInput.name,
-        quantity_total: tcInput.quantity_total,
-      },
-    };
-
-    if (tcInput.type === "donation") {
-      ticketPayload.ticket_class.donation = true;
-      ticketPayload.ticket_class.free = true;
-    } else if (tcInput.type === "free") {
-      ticketPayload.ticket_class.free = true;
-    } else if (tcInput.type === "paid" && tcInput.price_cents != null) {
-      ticketPayload.ticket_class.cost = `USD,${tcInput.price_cents}`;
-    }
+    const ticketPayload = buildTicketPayload(tcInput);
 
     let ticketWarning: string | undefined;
-    let createdTicket: Awaited<ReturnType<typeof eventbrite.createTicketClass>> | null = null;
+    let createdTicket: Awaited<
+      ReturnType<typeof eventbrite.createTicketClass>
+    > | null = null;
 
     try {
-      createdTicket = await eventbrite.createTicketClass(ebEvent.id, ticketPayload);
+      createdTicket = await eventbrite.createTicketClass(
+        ebEvent.id,
+        ticketPayload
+      );
     } catch (ticketErr) {
       console.error("[POST /api/events] ticket class creation failed", ticketErr);
       ticketWarning =
@@ -165,7 +185,10 @@ export async function POST(req: NextRequest) {
           {
             name: createdTicket.name,
             quantityTotal: createdTicket.quantity_total,
-            cost: createdTicket.free || createdTicket.donation ? "free" : createdTicket.cost?.display,
+            cost:
+              createdTicket.free || createdTicket.donation
+                ? "free"
+                : createdTicket.cost?.display,
             type: tcInput.type,
             price_cents: tcInput.price_cents,
           },
