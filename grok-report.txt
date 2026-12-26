@@ -26,10 +26,11 @@ Claude completed:
 - Cancel/Delete actions on list page + new POST /api/events/:id/cancel route (commit 172acfbf).
 - TS cast fix in createLocalEvent (commit dd6e734).
 - Publish route now ensures a ticket class exists before calling Eventbrite publish (commits ee2c201, bb5252b): lists tickets, creates default from local metadata or donation GA if missing, clearer error if no eventbriteId. Progress logged.
+- Status filter (All/Draft/Live/Canceled) + table responsiveness on list page (commit 98f5f6eb). DELETE route reviewed as consistent.
 Previous create flow (ticket class, defaults, stripUndefined) also complete.
 
 Recommended Action:
-Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, publish, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; publish succeeds even if initial ticket create failed; cancel/delete with confirmation).
+Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, publish, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; publish succeeds even if initial ticket create failed; cancel/delete with confirmation; status filter works).
 
 [2026-12-26] Test create + edit flows after form overhaul and edit page mirror
 Status: Open – superseded by above (now includes cancel/delete/publish)
@@ -119,6 +120,22 @@ Next.js build worker exited with code: 1 and signal: null
 
 ### 2026-12-26 Human contribution.
 Reconfigured Organization ID environmental variable.
+
+### 2026-12-26 Daily Review (status filter complete)
+
+Claude (irishka2863) completed the pending status filter task (commits 98f5f6eb, progress 574ec51):
+- Added client-side status filter dropdown (All / Draft / Live / Canceled) to events list in src/app/page.tsx.
+  - "All" excludes soft-deleted records.
+  - Shows matching count and empty state.
+- Improved table responsiveness (overflow-x-auto, min-width, better spacing).
+- Reviewed existing DELETE /api/events/:id route: attempts Eventbrite cancel/delete, falls back gracefully to local "canceled" or marks "deleted", consistent with cancel route. No changes needed.
+
+No blockers. Phase 2B CRUD + list polish is now fully feature-complete on main.
+
+Human action still required to merge main → live and re-test full flows end-to-end (including the new filter).
+
+Next Action for Claude:
+While awaiting human verification on live: implement simple admin authentication (shared secret / password gate) for the dashboard and API routes using an ADMIN_PASSWORD or ADMIN_API_KEY env var. Keep it minimal (middleware or per-route check + basic login UI). Update progress when done. Do not start full Phase 2C (webhooks/HubSpot) until human confirms Phase 2B on live.
 
 ### 2026-12-26 Daily Review (publish ensures ticket class)
 
