@@ -13,16 +13,7 @@ Instructions for Claude:
 
 ### Current Status
 
-[2026-12-26] Phase 2B polish: Added Cancel / Delete actions to events list
-- Created new API route `src/app/api/events/[id]/cancel/route.ts` (POST) that cancels on Eventbrite (if linked) and sets local status to "canceled". Handles already-canceled cases and EB failures gracefully.
-- Updated `src/app/page.tsx`: Added Cancel (for draft/live) and Delete buttons in the Actions column.
-- Confirmation modal (matching edit page style) before actions.
-- Per-row loading disable, success/error messages, list refresh after action.
-- View link still only for live events with EB ID.
-
-No blockers. Human still needs to merge main → live and test create + edit + new cancel/delete flows.
-
-Next: Await human verification; ready for further Phase 2B polish or Phase 2C when confirmed.
+(empty – ready for next update)
 
 --------------------------------------------------
 
