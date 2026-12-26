@@ -12,6 +12,37 @@ Instructions for Claude:
 --------------------------------------------------
 
 Date: 2026-12-25
+Phase / Prompt: 2A – Backend Core + Eventbrite Service (review + human unblocking)
+Status: Complete / Ready for testing
+
+What I did:
+- Reviewed existing Phase 2A implementation (service layer, API routes, config, Firestore models) — confirmed it matches the architecture and instructions.
+- Processed human updates from grok-report.txt: credentials are configured (Eventbrite token + Org ID, HubSpot, Resend), hosting confirmed as Firebase.
+- Sent detailed email to pinnacleone.irina@gmail.com with:
+  - Clarification that Eventbrite org name showing as personal profile (Irina Mityugova) is normal; use the numeric ORGANIZATION_ID.
+  - Step-by-step Firebase init instructions (firebase init → new Firestore Native mode database, then App Hosting setup for Next.js).
+  - Local testing checklist.
+
+Files created / modified:
+- claude-progress.txt (this update)
+- grok-report.txt (will be updated next to close open items)
+
+Decisions / Notes:
+- Phase 2A is considered complete. No further code changes required for the backend core.
+- Recommended creating a fresh Firestore database in Native mode for this project.
+- Next logical step is human completing Firebase project + App Hosting setup, then end-to-end test of create/publish flow.
+
+Blockers / Questions:
+- Human still needs to finish Firebase project initialization and App Hosting configuration (email with instructions already sent).
+- Once Firebase is live, confirm EVENTBRITE_ORGANIZATION_ID is the correct numeric ID.
+
+Next steps:
+- Human: complete Firebase setup per email, then test POST /api/events locally or on preview.
+- After successful test: move to Phase 2B (Frontend Dashboard UI).
+
+--------------------------------------------------
+
+Date: 2026-12-25
 Phase / Prompt: 2A – Backend Core + Eventbrite Service
 Status: Substantial progress / Core complete
 
@@ -72,4 +103,4 @@ Next steps:
 
 ### Current Status
 
-Phase 2A backend core is implemented and committed. Ready for credentials + testing, then Phase 2B.
+Phase 2A backend core is implemented, reviewed, and ready for credentials + Firebase initialization. Email with Firebase init instructions sent to human. Ready for Phase 2B once testing confirms the backend works end-to-end.
