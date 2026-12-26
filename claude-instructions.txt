@@ -1,7 +1,9 @@
 Implement Simple Admin Authentication (while human tests full Phase 2B flows on live)
 ====================================================================================
 
-Phase 2B is now fully feature-complete on main (CRUD + list polish including status filter). Human is merging to live and re-testing create, edit, publish, cancel, and delete.
+Phase 2B is feature-complete on main (CRUD + list polish + status filter + publish ticket ensure + donation payload fix). Human is merging to live and re-testing create, edit, publish, cancel, and delete.
+
+Recent note: You fixed the donation ticket payload (do not set free=true on donation tickets to avoid Eventbrite DONATION_AND_FREE). Good catch — applied in both create and publish routes. Please log it in claude-progress.txt along with the auth work.
 
 While waiting:
 
@@ -9,9 +11,9 @@ While waiting:
 
 Use an environment variable (e.g. ADMIN_PASSWORD or ADMIN_API_KEY) for a simple shared secret.
 
-1. Protect API routes (src/app/api/events/*): require a valid Authorization header (Bearer token) or custom header matching the secret. Return 401 if missing/invalid. Keep it lightweight (no full session system yet).
-2. Add a basic login gate on the frontend pages (src/app/page.tsx and event create/edit pages): simple password form that sets a localStorage or cookie flag, and checks it before rendering the dashboard. Redirect or show login if not authenticated.
-3. Document the env var in a short comment or existing README section if easy.
+1. Protect API routes (src/app/api/events/*): require a valid Authorization header (Bearer token) or custom header matching the secret. Return 401 if missing/invalid. Keep it lightweight (no full session system yet). Apply consistently to GET/POST/PUT/DELETE/publish/cancel routes.
+2. Add a basic login gate on the frontend pages (src/app/page.tsx and event create/edit pages): simple password form that sets a localStorage or cookie flag, and checks it before rendering the dashboard. Redirect or show login if not authenticated. Clear the flag on logout if easy.
+3. Document the env var briefly (comment near the check or in README/.env.example if straightforward).
 
 Keep the implementation minimal and secure enough for an internal admin tool. Do not build full OAuth, user management, or anything complex.
 
@@ -20,4 +22,4 @@ Keep the implementation minimal and secure enough for an internal admin tool. Do
 - Major new features
 - Deploying or touching the live branch
 
-Update `claude-progress.txt` when done. Do not deploy or touch the live branch.
+Update `claude-progress.txt` when done (include the donation fix note). Do not deploy or touch the live branch.
