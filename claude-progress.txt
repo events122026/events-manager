@@ -13,12 +13,13 @@ Instructions for Claude:
 
 ### Current Status
 
-(empty – ready for next update)
+[2026-12-26] Fix publish: Eventbrite ARGUMENTS_ERROR event.tickets MISSING
+- Root cause: Eventbrite requires at least one ticket class before publish; some drafts had none (ticket create failed or skipped).
+- Added `listTicketClasses` in `src/lib/eventbrite/service.ts`.
+- Updated `POST /api/events/:id/publish` to list tickets; if empty, create default from local ticket metadata (or donation GA), then publish.
+- Clearer 400 when local event has no eventbriteId.
+- Commits: ee2c201, bb5252b
 
---------------------------------------------------
-
-### Previous
-
-(empty – ready for next update)
+Human: merge main → live / redeploy, then retry Publish on the draft (or create a new event).
 
 --------------------------------------------------
