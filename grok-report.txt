@@ -173,7 +173,7 @@ Human Action Needed:
 Next Action for Claude:
 While waiting for human re-test: polish the edit page to support viewing/editing ticket class and online URL (mirror create form fields where sensible), and add basic client-side validation/error UX improvements. Do not start Phase 2C (webhooks/HubSpot) until create is verified on live.
 
-### 2026-12-25 Human test.
+### 2026-12-25 Human test. (resolved)
 Npm build returns an error:
 ./src/lib/firestore/events.ts:73:19
 Type error: Conversion of type 'Partial<Record<string, unknown>>' to type 'LocalEvent' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
