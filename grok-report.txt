@@ -17,72 +17,40 @@ Instructions for Grok:
 
 ### Open Items
 
+[2026-12-26] Complete Eventbrite Tax Settings before API publish works
+Status: Open – blocks publish from dashboard
+Category: Eventbrite account / per-event setup
+Description:
+Publish returns EVENT_TAX_SETTINGS_MISSING. Eventbrite requires per-event Tax Settings
+(Payments & Tax → Tax Settings) before publish. Public API does not document a reliable
+way to set this programmatically.
+
+Organizer facts (human-provided):
+- Arizona, US
+- Nonprofit: Yes
+- Tickets mostly free/donation
+
+Recommended Action:
+1. Open the draft event in Eventbrite (from eventbriteId / URL after create).
+2. Go to Payments & Tax → Tax Settings.
+3. Complete the questionnaire (AZ location, nonprofit yes as applicable), Save.
+4. Retry Publish from the admin dashboard.
+5. Optionally complete account-level Taxpayer Info (Finance → Settings) if prompted.
+Note: AZ nonprofit sales-tax exemption via Eventbrite may need extra documentation to
+tax-nonprofitorg@eventbrite.com for paid events; free/donation events are lower risk.
+
+Claude will improve the publish error message so the UI tells the user to complete Tax Settings.
+
 [2026-12-26] Test full Phase 2B flows (create, edit, cancel, delete, publish) on live
-Status: Open – code complete on main, needs human deploy + test
+Status: Open – code complete on main, needs human deploy + test; publish blocked until tax settings done
 Category: Testing & Deployment
 Description:
-Claude completed:
-- Edit page polish (mirrors create form).
-- Cancel/Delete actions on list page + new POST /api/events/:id/cancel route (commit 172acfbf).
-- TS cast fix in createLocalEvent (commit dd6e734).
-- Publish route now ensures a ticket class exists before calling Eventbrite publish (commits ee2c201, bb5252b): lists tickets, creates default from local metadata or donation GA if missing, clearer error if no eventbriteId. Progress logged.
-- Status filter (All/Draft/Live/Canceled) + table responsiveness on list page (commit 98f5f6eb). DELETE route reviewed as consistent.
-- Donation ticket payload fix (commit 36ff1b5): do not set free=true on donation tickets (avoids Eventbrite DONATION_AND_FREE error). Applied in both create and publish routes via shared buildTicketPayload helper.
-Previous create flow (ticket class, defaults, stripUndefined) also complete.
+Phase 2B feature-complete on main including ticket ensure, donation payload fix, status filter.
+Publish currently fails until Tax Settings completed on the Eventbrite event (see item above).
 
 Recommended Action:
-Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, publish, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; publish succeeds even if initial ticket create failed; cancel/delete with confirmation; status filter works; donation tickets succeed without DONATION_AND_FREE).
-
-[2026-12-26] Test create + edit flows after form overhaul and edit page mirror
-Status: Open – superseded by above (now includes cancel/delete/publish)
-Category: Testing & Deployment
-Description:
-Claude completed edit page polish (commits ~2888dee / cb989bd):
-- Edit page now mirrors create form (timezone select, online fields, full venue, ticket class local-only, no currency, validation, UX).
-- PUT accepts and stores additional fields locally; Eventbrite updates for event-level fields where supported.
-Previous create flow (ticket class, defaults) also complete.
-
-Recommended Action:
-Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test both create and edit on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates).
-
-[2026-12-26] Test create flow after ticket class + form overhaul
-Status: Open – superseded by above
-Category: Testing & Deployment
-Description:
-Commit 8eb5e5e (irishka2863) + progress update bc297c5 completed the remaining work:
-- POST /api/events creates ticket class (default donation/free), appends online URL to description, returns warning on ticket failure.
-- Create form fully overhauled with human-specified defaults, ticket options, full venue, timezone select, no currency field.
-- Firestore strip-undefined already in place.
-
-claude-progress.txt has been cleared for the next session.
-
-Recommended Action:
-Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, ticket class on Eventbrite, online URL in description).
-
-[2026-12-25] Re-test create event on live after Firestore/ticket/form fix
-Status: Open – superseded
-Category: Testing / Deployment
-Description:
-Claude completed:
-- Recursive stripUndefined in createLocalEvent/updateLocalEvent + ignoreUndefinedProperties.
-- createTicketClass after Eventbrite event create (default donation/free General Admission).
-- Create form overhauled with human-specified defaults (title, next Monday 9-10am America/Phoenix, description, capacity 100, online + Discord URL, full venue, ticket type).
-Commits: 8bd36a6, 8eb5e5e, and progress update bc297c5.
-Recommended Action:
-Human: merge main → live (App Hosting tracks live), redeploy, re-test create flow on https://events-manager--azur-bf829.us-east4.hosted.app/ (with defaults and with omitted optionals). Confirm no 500 and Eventbrite ticket class created. Issue created for tracking.
-
-[2026-12-25] Firestore undefined values crash on create (live)
-Status: Resolved – fix committed and reported by Claude
-Category: Bug / Backend + Frontend
-Description:
-Previously in progress. Now stripUndefined + ticket class + form are done per claude-progress.txt.
-
-[2026-12-25] Firebase Project Initialization
-Status: Largely resolved – App Hosting is live
-Category: Deployment & Hosting
-Description:
-App Hosting is up from the 'live' branch at https://events-manager--azur-bf829.us-east4.hosted.app/
-Env vars configured. Remaining work is code fixes so create/list flows succeed end-to-end.
+Merge main → live as needed, complete Tax Settings on a test draft, then re-test full flows on
+https://events-manager--azur-bf829.us-east4.hosted.app/
 
 --------------------------------------------------
 
@@ -92,185 +60,21 @@ Env vars configured. Remaining work is code fixes so create/list flows succeed e
 Status: Resolved
 Category: Credentials & Configuration
 Description:
-- Eventbrite Private Token and Organization ID configured (local .env + GitHub secrets). Token responses tested successfully.
+- Eventbrite Private Token and Organization ID configured.
 - HubSpot Access Token configured.
-- Email provider decided: Resend.
-- Hosting confirmed: Firebase (Blaze plan required).
-Note: Eventbrite organization name appearing as the personal profile (Irina Mityugova) is normal; use the numeric ORGANIZATION_ID. Clarification emailed.
+- Email provider: Resend.
+- Hosting: Firebase App Hosting live.
 
 [2026-12-23] Phase 1 Architecture
 Status: Resolved
-Description: High-level architecture agreed and documented. Multi-phase plan moved to grok-plan.txt. Claude now has focused Phase 2A prompt.
+Description: High-level architecture agreed; multi-phase plan in grok-plan.txt.
 
-### 2026-12-25 Human test. (resolved)
-Npm build returns an error:
-./src/lib/firestore/events.ts:73:19
-Type error: Conversion of type 'Partial<Record<string, unknown>>' to type 'LocalEvent' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
-  Type 'Partial<Record<string, unknown>>' is missing the following properties from type 'LocalEvent': id, eventbriteId, status, title, and 5 more.
+### 2026-12-26 Daily Review (tax_settings publish gate)
 
-  71 |   };
-  72 |
-> 73 |   const cleaned = stripUndefined(event as unknown as Record<string, unknown>) as LocalEvent;
-     |                   ^
-  74 |   // Ensure required fields that must always exist
-  75 |   cleaned.id = event.id;
-  76 |   cleaned.eventbriteId = event.eventbriteId;
-Next.js build worker exited with code: 1 and signal: null
+Human reported publish error EVENT_TAX_SETTINGS_MISSING. Reviewed Eventbrite create/publish
+requirements: create requires name/start/end/currency; publish requires ticket class (handled)
+and completed tax settings (UI, not a documented create payload field). Organizer is AZ
+nonprofit, free/donation tickets. Claude instructed to surface a clear actionable error only;
+do not invent tax_settings API payloads.
 
---------------------------------------------------
-
-### 2026-12-26 Human contribution.
-Reconfigured Organization ID environmental variable.
-
-### 2026-12-26 Daily Review (donation ticket payload fix)
-
-Claude (irishka2863) pushed commit 36ff1b52 (after instructions for admin auth):
-- Fixed Eventbrite DONATION_AND_FREE error on donation tickets.
-- Extracted buildTicketPayload helper in both src/app/api/events/route.ts (create) and src/app/api/events/[id]/publish/route.ts.
-- For donation type: set donation=true only; do NOT set free=true. Free and paid handled separately. Fallback is donation-only.
-- Applied on both create and publish paths so ticket class creation is consistent and publish-ready.
-
-claude-progress.txt remains the empty template (no progress update logged for this or the prior admin-auth assignment).
-
-No new blockers. Phase 2B remains feature-complete on main (plus this robustness fix). Assigned simple admin auth task is still pending.
-
-Human action still required to merge main → live and re-test full flows (including donation tickets).
-
-Next Action for Claude:
-Implement the previously assigned simple admin authentication (shared secret via ADMIN_PASSWORD / ADMIN_API_KEY env var). Protect API routes under src/app/api/events/* (Bearer or custom header check, 401 on fail). Add minimal frontend login gate (password form + localStorage/cookie flag) on dashboard pages. Document the env var briefly. Keep it lightweight — no OAuth or user management. Also update claude-progress.txt with the donation fix + auth work when done. Do not start Phase 2C or touch live branch.
-
-### 2026-12-26 Daily Review (status filter complete)
-
-Claude (irishka2863) completed the pending status filter task (commits 98f5f6eb, progress 574ec51):
-- Added client-side status filter dropdown (All / Draft / Live / Canceled) to events list in src/app/page.tsx.
-  - "All" excludes soft-deleted records.
-  - Shows matching count and empty state.
-- Improved table responsiveness (overflow-x-auto, min-width, better spacing).
-- Reviewed existing DELETE /api/events/:id route: attempts Eventbrite cancel/delete, falls back gracefully to local "canceled" or marks "deleted", consistent with cancel route. No changes needed.
-
-No blockers. Phase 2B CRUD + list polish is now fully feature-complete on main.
-
-Human action still required to merge main → live and re-test full flows end-to-end (including the new filter).
-
-Next Action for Claude:
-While awaiting human verification on live: implement simple admin authentication (shared secret / password gate) for the dashboard and API routes using an ADMIN_PASSWORD or ADMIN_API_KEY env var. Keep it minimal (middleware or per-route check + basic login UI). Update progress when done. Do not start full Phase 2C (webhooks/HubSpot) until human confirms Phase 2B on live.
-
-### 2026-12-26 Daily Review (publish ensures ticket class)
-
-Claude (irishka2863) fixed Eventbrite publish ARGUMENTS_ERROR (event.tickets MISSING):
-- Added listTicketClasses helper in src/lib/eventbrite/service.ts (commit ee2c201).
-- Updated POST /api/events/:id/publish (commit bb5252b): checks for existing tickets; if none, creates a default ticket class from local metadata (or donation/free General Admission), then publishes. Syncs local ticketClasses if needed. Clearer error when no eventbriteId. Returns note on ticket creation.
-- Progress logged (commit 77ed455). Reviewed and cleared.
-
-This makes publish resilient to earlier ticket-create failures. Phase 2B remains feature-complete on main.
-
-Human action still required to merge main → live and re-test full flows (especially publish).
-
-Next Action for Claude:
-Continue pending status filter on events list (src/app/page.tsx): dropdown All/Draft/Live/Canceled, client-side filter, responsive table. Review DELETE route consistency if not already solid. Update progress when done. Do not start Phase 2C.
-
-### 2026-12-26 Daily Review (listTicketClasses helper for publish pre-check)
-
-Claude (irishka2863) pushed commit ee2c2017f1aa502e062bd84d8e8d9a1b080874f2:
-- Added `listTicketClasses(eventId)` helper to src/lib/eventbrite/service.ts.
-- This supports the existing POST /api/events/[id]/publish route, which already checks for ticket classes and creates a default one if missing (Eventbrite requires at least one ticket class to publish).
-
-claude-progress.txt remains the empty template (no progress update in this commit). Status filter on list page (previous assigned task) is still pending — not present in src/app/page.tsx.
-
-Human has been active: updated Org ID and resolved a build error on the live branch.
-
-No new blockers or immediate human attention required. Existing open item for full Phase 2B re-test on live remains.
-
-Next Action for Claude:
-Complete the pending status filter task on the events list page, then update the progress log. The listTicketClasses helper is a useful small improvement for publish robustness.
-
-### 2026-12-26 Daily Review (TS cast fix + progress logged)
-
-Claude (irishka2863) pushed commit dd6e73408b08bf84552acc317f210b7d8828bac9:
-- Fixed TypeScript cast in createLocalEvent (src/lib/firestore/events.ts): adjusted stripUndefined return type and used double cast (as unknown as LocalEvent) to resolve prior build error on Partial to LocalEvent conversion.
-- Explicitly passes online_event and online_url through to the local event object.
-- Re-asserts required fields after stripping.
-
-Progress logged in claude-progress.txt (commit bc08ee7302aedac1de7e14b567ba64455f4f9927) covering the TS fix and prior cancel/delete work. Reviewed and cleared for next session.
-
-This resolves the npm build type error previously reported. Status filter task remains pending.
-
-No new blockers. Phase 2B remains feature-complete on main pending human verification.
-
-Human action still required to merge main → live and re-test full flows.
-
-Next Action for Claude:
-Continue with pending task: add status filter (All/Draft/Live/Canceled) to events list page (src/app/page.tsx) and ensure responsive table. Review DELETE /api/events/:id for consistency with cancel route (already looks solid). Update progress log when done. Do not start Phase 2C.
-
-### 2026-12-26 Daily Review (cancel/delete actions complete)
-
-Claude (irishka2863) completed Phase 2B list page destructive actions (commit 172acfbf1a5d558bfcfa104652d1124b6e7ce68b):
-- Added new POST /api/events/[id]/cancel/route.ts: cancels on Eventbrite if linked, updates local status to canceled, handles already-canceled and EB failures gracefully.
-- Updated src/app/page.tsx: Cancel (for draft/live) and Delete buttons in Actions column, confirmation modal matching edit style, per-row loading disable, success/error messages, list refresh after action. View link remains only for live with EB ID.
-
-No blockers. Phase 2B CRUD (list/create/edit/cancel/delete) is now feature-complete on main.
-
-Human action still required to merge main → live and re-test the full flows end-to-end.
-
-Next Action for Claude:
-While awaiting human verification on live: add a status filter (All/Draft/Live/Canceled) to the events list page and ensure the table is responsive. Double-check the existing DELETE route for consistency with cancel (Eventbrite handling + local status). Do not start Phase 2C.
-
-### 2026-12-26 Daily Review (edit page polish complete)
-
-Claude (irishka2863) completed Phase 2B edit page mirror to create form (commits 2888dee3 and progress update cb989bd):
-- Rewrote src/app/events/[id]/page.tsx: timezone select, online event checkbox + URL, full venue fieldset, ticket class fieldset (name/type/quantity/price), removed currency, client validation (end > start), loading/success/error UX, pre-fills from local data.
-- Expanded PUT /api/events/:id to accept venue, online_event, online_url, ticketClass; stores locally (ticket changes local-only with note; event-level fields pushed to Eventbrite when ID exists).
-- Types and POST already prepared for online fields + ticket metadata.
-
-List page remains clean (status + EB ID).
-
-No new blockers. Human action still required to merge main → live and re-test create + edit end-to-end.
-
-Next Action for Claude:
-While awaiting human verification on live: add cancel and delete actions (with confirmation modals) to the events list page, calling existing API routes. Improve any missing error feedback. Do not start Phase 2C.
-
-### 2026-12-26 Daily Review (online fields storage for create)
-
-Commits by irishka2863 (5ca2285 then f599929):
-- Added online_event and online_url to LocalEvent type.
-- Updated POST /api/events to store online_event and online_url on the local event, and also store ticket class type + price_cents in the local ticketClasses array.
-
-This prepares the data model so the edit page can load and display online event fields. Edit page itself (src/app/events/[id]/page.tsx) is still the older version (has currency field, no online/venue/ticket fields).
-
-claude-progress.txt remains the empty template (no progress log in these commits).
-
-No new human action required. Existing open items for re-testing create on live still apply.
-
-Next Action for Claude:
-Continue polishing the edit page to mirror create form fields (load and display online_event/online_url, full venue, ticket class info; remove currency input; add validation). Update progress log when done.
-
-### 2026-12-26 Daily Review (ticket class + create form complete)
-
-Commit 8eb5e5e4d82949e2431b8bd59bb708d0141e4dd2 by irishka2863 (followed by progress log bc297c5):
-- Updated POST /api/events to append online_url to description, create ticket class (donation/free/paid with proper Eventbrite payload), link it back, and return warning on failure.
-- Fully overhauled src/app/events/new/page.tsx with all specified defaults, ticket options, online URL field, full venue fields, timezone select, no currency input, and careful payload construction that omits empties.
-
-Phase 2B create flow is now feature-complete on main. Edit page still has older form (currency field, no ticket/venue full fields).
-
-claude-progress.txt cleared after review.
-
-Human Action Needed:
-- Merge relevant changes to the App Hosting branch (`live`) and re-test create end-to-end.
-
-Next Action for Claude:
-Polish the edit event page to match the new create form (remove currency input, add timezone select, full venue, online URL if applicable, display ticket class info). Then continue Phase 2B polish or prepare for Phase 2C once human confirms create works.
-
-### 2026-12-25 Daily Review (Firestore fix + form complete)
-
-Claude Progress Summary:
-- Completed Phase 2B polish: Firestore undefined stripping (recursive), ignoreUndefinedProperties, Eventbrite createTicketClass (default donation/free), POST /api/events wiring, and full create form update with specified defaults.
-- Files: firebase-admin.ts, firestore/events.ts, eventbrite types/service, api/events/route.ts, events/new/page.tsx.
-- Edit page not yet mirrored (noted as low priority).
-- Progress logged in claude-progress.txt.
-
-Human Action Needed:
-- Immediate: merge main to live branch and re-test create event end-to-end on the live App Hosting URL. Confirm no Firestore 500 and ticket class is created on Eventbrite.
-- Issue opened with "human" label for this.
-
-Next Action for Claude:
-While waiting for human re-test: polish the edit page to support viewing/editing ticket class and online URL (mirror create form fields where sensible), and add basic client-side validation/error UX improvements. Do not start Phase 2C (webhooks/HubSpot) until create is verified on live.
+Next for Claude: improve publish error for EVENT_TAX_SETTINGS_MISSING; continue simple admin auth.
