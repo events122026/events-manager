@@ -1,41 +1,76 @@
-Priority Fix: Firestore undefined values on create/update
-======================================================
+Priority Fix: Firestore undefined + default Eventbrite ticket class
+=================================================================
 
-Firebase App Hosting is live:
-https://events-manager--azur-bf829.us-east4.hosted.app/
+Firebase App Hosting is live. Human re-tested:
 
-Human testing failed on POST /api/events with:
+1. Empty venue → 500 on field "venue" (undefined)
+2. Filled venue → 500 on field "ticketClasses" (undefined)
 
-  Error: Value for argument "data" is not a valid Firestore document.
-  Cannot use "undefined" as a Firestore value (found in field "venue").
-  Hint: enable `ignoreUndefinedProperties`.
+Same root cause: `createLocalEvent()` in `src/lib/firestore/events.ts` writes optional keys with value `undefined`. Firestore rejects them.
 
-Root cause (confirmed):
-In `src/lib/firestore/events.ts`, `createLocalEvent()` builds a full LocalEvent and calls `ref.set(event)`. Optional fields (`venue`, `description`, `capacity`, `ticketClasses`, etc.) can be `undefined`. Firestore rejects undefined values.
-`updateLocalEvent()` has the same risk when spreading partial input.
+---
 
-Your task (do this first, before any UI polish):
+## Part A – Fix Firestore writes (required)
 
-1. Fix create path
-   - Before `ref.set`, strip keys whose value is `undefined` (and preferably omit empty venue objects if all nested fields are undefined).
-   - Keep required fields: id, eventbriteId, status, title, start, end, currency, lastSyncedAt, createdAt, updatedAt.
+1. In `createLocalEvent`:
+   - Build the document object, then **strip every key whose value is `undefined`** before `ref.set`.
+   - Do the same for nested objects (e.g. if venue is `{ name: undefined, city: "x" }`, either strip nested undefined or only include defined nested keys).
+   - Affected fields include at least: `description`, `venue`, `capacity`, `ticketClasses`, `timezone` (if optional).
 
-2. Fix update path
-   - Before `ref.update`, strip undefined values from the updates object so partial updates cannot pass undefined.
+2. In `updateLocalEvent`:
+   - Strip `undefined` from the updates object before `ref.update`.
 
-3. Safety net (recommended)
-   - In `src/lib/firebase-admin.ts`, after getFirestore(), set:
-     `db.settings({ ignoreUndefinedProperties: true });`
-   - Still strip undefined explicitly; the setting is defense in depth.
+3. Safety net in `src/lib/firebase-admin.ts`:
+   ```ts
+   db = getFirestore();
+   db.settings({ ignoreUndefinedProperties: true });
+   ```
+   Still strip explicitly; settings is defense in depth.
 
-4. Optional small improvements while you are in this code
-   - If venue is provided but every nested field is undefined, store null or omit the field rather than writing `{ name: undefined, ... }`.
-   - Ensure description/capacity behave the same way.
+4. Prefer omitting optional fields entirely rather than storing null unless null is intentional (e.g. eventbriteId starts as null is fine).
 
-5. Do not change API contracts or Eventbrite payload logic unless required for this fix.
+---
 
-6. Commit the fix. Update `claude-progress.txt` with what changed and which files.
+## Part B – Eventbrite: create a default ticket class after the event
 
-7. Note: App Hosting may deploy from a branch named `live` (human report). Push/commit so the fix can be merged or deployed to whatever branch is live. Do not start Phase 2C.
+Eventbrite **requires at least one Ticket Class** before an event is useful / publishable. Ticket classes are **not** part of the create-event body; they are a second API call:
 
-After the fix is committed, if time remains you may continue Phase 2B polish (ticket classes, venue on edit, date display, toasts) from the previous instructions — but the Firestore 500 is the priority.
+  POST /v3/events/{event_id}/ticket_classes/
+
+Create-event required fields (already mostly handled):
+- name.html
+- start: { timezone, utc }
+- end: { timezone, utc }
+- currency (e.g. "USD")
+
+Recommended **default free ticket class** when the client does not send ticket data:
+
+```json
+{
+  "ticket_class": {
+    "name": "General Admission",
+    "free": true,
+    "quantity_total": 100
+  }
+}
+```
+
+If the client later sends paid tickets, use:
+- `cost`: string in Eventbrite money format `"USD,1000"` = $10.00 (amount in cents after the comma)
+- do **not** set `free: true` when cost is set
+
+Implementation guidance:
+1. Add `createTicketClass(eventId, payload)` to `src/lib/eventbrite/service.ts` (and types as needed).
+2. After successful `eventbrite.createEvent` in POST `/api/events`, call createTicketClass with the default free GA ticket (or with client-supplied ticket classes if present).
+3. Store a simple local copy of ticketClasses on the Firestore doc **only when defined** (array of { name, cost?, quantityTotal?, free? }).
+4. Do not block the whole create if ticket class fails after the event exists — log the error, return the event, and surface a warning in the JSON response so the UI can show it. (Or fail hard if you prefer consistency; document the choice in claude-progress.txt.)
+
+---
+
+## Part C – Out of scope for this task
+
+- Full multi-ticket UI can wait for polish.
+- Venue creation on Eventbrite (venue_id) is optional; local venue fields are fine for now.
+- Do not start HubSpot / webhooks.
+
+Commit the fix, update `claude-progress.txt`, and note that App Hosting may track the `live` branch — human must merge/redeploy after your commit lands on the deployed branch.

@@ -18,16 +18,17 @@ Instructions for Grok:
 ### Open Items
 
 [2026-12-25] Firestore undefined values crash on create (live)
-Status: Open – assigned to Claude
+Status: Open – assigned to Claude (instructions updated for ticketClasses + default ticket)
 Category: Bug / Backend
 Description:
-Human completed Firebase App Hosting. Live URL: https://events-manager--azur-bf829.us-east4.hosted.app/
-POST /api/events returns 500:
-  Value for argument "data" is not a valid Firestore document.
-  Cannot use "undefined" as a Firestore value (found in field "venue").
-Root cause: createLocalEvent() writes optional fields (venue, description, capacity, ticketClasses) that may be undefined. Firestore rejects undefined.
+Live POST /api/events returns 500 for undefined Firestore fields.
+- Empty optional venue → error on "venue"
+- Venue filled → error on "ticketClasses"
+Root cause: createLocalEvent writes optional keys as undefined.
+Also: Eventbrite needs at least one ticket class (separate API) for a usable event; backend does not create one yet.
 Recommended Action:
-Claude to strip undefined before set/update (and optionally enable ignoreUndefinedProperties). Redeploy / merge to the branch App Hosting uses (human reported 'live' branch).
+Claude fix: strip undefined on set/update; enable ignoreUndefinedProperties; after createEvent, POST default free General Admission ticket class.
+Human: after fix, merge to the branch App Hosting deploys (`live` reported) and re-test create with/without venue.
 
 [2026-12-25] Firebase Project Initialization
 Status: Largely resolved – App Hosting is live
@@ -56,6 +57,22 @@ Description: High-level architecture agreed and documented. Multi-phase plan mov
 
 --------------------------------------------------
 
+### 2026-12-25 Evening Review (ticketClasses undefined + Eventbrite defaults)
+
+Human re-test: filling venue still 500, now on field "ticketClasses". Confirms strip-undefined must cover all optional LocalEvent fields, not only venue.
+
+Eventbrite notes for defaults:
+- Create event requires: name, start{timezone,utc}, end{timezone,utc}, currency.
+- Ticket classes are a **separate** POST /events/{id}/ticket_classes/ after the event exists.
+- Sensible default free ticket: name "General Admission", free true, quantity_total 100.
+- Paid example cost format: "USD,1000" ($10.00).
+
+Claude instructed to fix Firestore + add default free ticket class on create.
+Claude has not yet committed the previous fix (claude-progress still empty).
+
+Human Action Needed:
+- After Claude commits: ensure fix is on the deployed branch (`live` if that is what App Hosting tracks), redeploy, re-test create.
+
 ### 2026-12-25 Daily Review (Firebase live + 500 on create)
 
 Claude Progress Summary:
@@ -80,79 +97,3 @@ Next Action for Claude:
 - Also harden update path. Optionally enable ignoreUndefinedProperties as a safety net.
 - After fix, continue any remaining Phase 2B polish if time allows.
 - Do not start Phase 2C yet.
-
-### 2026-12-25 Daily Review (post Phase 2B completion)
-
-Claude Progress Summary:
-- Phase 2B (Frontend Dashboard UI) is complete (commit 22d6f614b9af384777adeecdd559ed417e683c56 by irishka2863).
-- Implemented Tailwind CSS setup, event list page (GET /api/events with status badges, links), create event form (POST /api/events), edit page (prefill, PUT, Publish, Cancel/Delete with modal).
-- Clean professional styling, TypeScript, loading/error/success states, basic navigation.
-- Notes: datetime-local handling, basic venue on create only, public URL construction for live events. No auth/webhooks/HubSpot yet.
-- Status: Phase 2A + 2B implemented; waiting on Firebase project init for end-to-end testing. No new blockers from Claude.
-
-Human Action Needed:
-- Continue with Firebase project initialization (new Native Firestore + App Hosting) per previously emailed instructions. This remains the sole open blocker.
-- After setup: npm install (for Tailwind), npm run dev, and test create/publish/edit/cancel flow.
-- No new immediate human actions required. Existing open item covers it.
-
-Next Action for Claude:
-- While waiting on Firebase testing, perform focused UI polish on the Phase 2B dashboard: improve ticket class handling, make venue editable on update, better date/timezone display, add simple success toasts/confirmations, and any small error-handling or accessibility improvements.
-- Update claude-progress.txt as work proceeds.
-- Do not start Phase 2C (webhooks/HubSpot) until instructed.
-
-### 2026-12-25 Daily Review (post-push of report update)
-
-Claude Progress Summary:
-- claude-progress.txt is empty (template only; previous Phase 2A entries were cleared after review).
-- Phase 2A (Backend Core + Eventbrite Service) is fully implemented in the repository: API routes under src/app/api/events, Eventbrite service/client/types, Firestore models, config, and firebase-admin setup.
-- claude-instructions.txt is already updated to Phase 2B (Frontend Dashboard UI).
-- Recent push (commit 70992ebb) updated only this report file. No new code from Claude in this push.
-- Status: Phase 2A complete and waiting on Firebase for live testing. Ready for Claude to begin Phase 2B.
-
-Human Action Needed:
-- Continue with Firebase project initialization (new Native Firestore + App Hosting) per previously emailed instructions. This is the only open blocker.
-- No new immediate human actions required.
-
-Next Action for Claude:
-- Implement Phase 2B: clean Next.js + Tailwind admin dashboard (event list, create/edit forms, publish/cancel/delete with confirmations) consuming the existing /api/events routes.
-- Update claude-progress.txt as work proceeds.
-
-### 2026-12-25 Daily Review (post-progress update)
-
-Claude Progress Summary:
-- Phase 2A (Backend Core + Eventbrite Service) fully implemented, reviewed, and marked complete.
-- API routes, Eventbrite service, Firestore models, config, and error handling in place.
-- Human credentials processed; Firebase setup instructions emailed.
-- Status: Ready for testing once Firebase project + App Hosting is initialized. No new blockers from Claude.
-
-Human Action Needed:
-- Complete Firebase initialization (new Native Firestore + App Hosting) per emailed instructions.
-- Confirm numeric ORGANIZATION_ID and test create/publish flow.
-
-Next Action for Claude:
-- While waiting on Firebase testing, begin Phase 2B: Frontend Dashboard UI (event list, create/edit forms, publish/cancel/delete actions) against the existing API routes.
-
-[2026-12-25] Human contribution (processed)
-Eventbrite token, Org ID, HubSpot token, email provider (RESEND) configured. Eventbrite org name shows personal profile (normal). Hosting = Firebase. App Hosting prompted for new vs existing database — instructions emailed.
-
-### 2026-12-25 Daily Review
-
-Claude Progress Summary:
-- Phase 2A (Backend Core + Eventbrite Service) is fully implemented and reviewed.
-- Human credentials and hosting decisions received and processed.
-- Firebase initialization instructions emailed to human.
-- Status: Phase 2A complete; waiting on Firebase project setup for testing.
-
-Human Action Needed:
-- Complete Firebase project + Firestore (new Native mode database) + App Hosting setup using the emailed instructions.
-- Confirm the correct Eventbrite ORGANIZATION_ID.
-- Once Firebase is ready, run local or preview end-to-end test of event create/publish.
-
-Next Action for Claude:
-- Stand by for testing confirmation. Once Phase 2A is verified live, prepare Phase 2B (Frontend Dashboard) instructions.
-
-[2026-12-25] Human contribution
-Firebase App Hosting is set up from 'live' branch at https://events-manager--azur-bf829.us-east4.hosted.app/
-After configuring environment variables, submitting the event creation form on front end triggers 500 server errors in the App Hosting Logs:
-[POST /api/events] [Error: Value for argument "data" is not a valid Firestore document. Cannot use "undefined" as a Firestore value (found in field "venue"). If you want to ignore undefined values, enable `ignoreUndefinedProperties`.]
-500 POST https://events-manager-17097843603.us-east4.run.app/api/events
