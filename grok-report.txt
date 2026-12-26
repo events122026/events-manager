@@ -24,6 +24,7 @@ Description:
 Claude completed:
 - Edit page polish (mirrors create form).
 - Cancel/Delete actions on list page + new POST /api/events/:id/cancel route (commit 172acfbf).
+- TS cast fix in createLocalEvent (commit dd6e734) to resolve build error and pass online fields.
 Previous create flow (ticket class, defaults, stripUndefined) also complete.
 
 Recommended Action:
@@ -99,6 +100,22 @@ Status: Resolved
 Description: High-level architecture agreed and documented. Multi-phase plan moved to grok-plan.txt. Claude now has focused Phase 2A prompt.
 
 --------------------------------------------------
+
+### 2026-12-26 Daily Review (TS cast fix + online fields)
+
+Claude (irishka2863) pushed commit dd6e73408b08bf84552acc317f210b7d8828bac9:
+- Fixed TypeScript cast in createLocalEvent (src/lib/firestore/events.ts): adjusted stripUndefined return type and used double cast (as unknown as LocalEvent) to resolve prior build error on Partial to LocalEvent conversion.
+- Explicitly passes online_event and online_url through to the local event object.
+- Re-asserts required fields after stripping.
+
+This resolves the npm build type error previously reported. No progress logged in claude-progress.txt (still empty template). Status filter task remains pending.
+
+No new blockers. Phase 2B remains feature-complete on main pending human verification.
+
+Human action still required to merge main → live and re-test full flows.
+
+Next Action for Claude:
+Continue with pending task: add status filter (All/Draft/Live/Canceled) to events list page (src/app/page.tsx) and ensure responsive table. Review DELETE /api/events/:id for consistency with cancel route. Update progress log when done. Do not start Phase 2C.
 
 ### 2026-12-26 Daily Review (cancel/delete actions complete)
 
