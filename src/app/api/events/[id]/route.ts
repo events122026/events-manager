@@ -15,6 +15,13 @@ import {
 import type { UpdateEventbriteEventPayload } from "@/lib/eventbrite/types";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
 
+const ticketClassSchema = z.object({
+  name: z.string().min(1).optional(),
+  type: z.enum(["donation", "free", "paid"]).optional(),
+  quantity_total: z.number().int().positive().optional(),
+  price_cents: z.number().int().nonnegative().optional(),
+});
+
 const updateSchema = z.object({
   title: z.string().min(1).max(250).optional(),
   description: z.string().optional(),
@@ -24,6 +31,18 @@ const updateSchema = z.object({
   currency: z.string().length(3).optional(),
   capacity: z.number().int().positive().nullable().optional(),
   online_event: z.boolean().optional(),
+  online_url: z.string().url().optional().or(z.literal("")),
+  venue: z
+    .object({
+      name: z.string().optional(),
+      address: z.string().optional(),
+      city: z.string().optional(),
+      region: z.string().optional(),
+      postalCode: z.string().optional(),
+      country: z.string().optional(),
+    })
+    .optional(),
+  ticketClass: ticketClassSchema.optional(),
 });
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -68,8 +87,8 @@ export async function PUT(
 
     const data = parsed.data;
 
-    // Update local record first
-    const updatedLocal = await updateLocalEvent(id, {
+    // Prepare local updates
+    const localUpdates: Parameters<typeof updateLocalEvent>[1] = {
       title: data.title,
       description: data.description,
       start: data.start,
@@ -77,10 +96,37 @@ export async function PUT(
       timezone: data.timezone,
       currency: data.currency,
       capacity: data.capacity ?? undefined,
+      online_event: data.online_event,
+      online_url: data.online_url || undefined,
+      venue: data.venue,
       lastSyncedAt: new Date().toISOString(),
-    });
+    };
 
-    // If we have an Eventbrite ID, push the update
+    let ticketNote: string | undefined;
+    if (data.ticketClass) {
+      const existing = local.ticketClasses?.[0];
+      const tc = data.ticketClass;
+      localUpdates.ticketClasses = [
+        {
+          name: tc.name || existing?.name || "General Admission",
+          quantityTotal: tc.quantity_total ?? existing?.quantityTotal,
+          type: tc.type || existing?.type,
+          price_cents: tc.price_cents ?? existing?.price_cents,
+          cost:
+            tc.type === "paid" && tc.price_cents != null
+              ? `USD,${tc.price_cents}`
+              : "free",
+        },
+      ];
+      ticketNote =
+        "Ticket class changes stored locally. Eventbrite ticket class updates have constraints and were not pushed to avoid failures.";
+      console.log(`[PUT /api/events/${id}] ${ticketNote}`);
+    }
+
+    // Update local record first
+    const updatedLocal = await updateLocalEvent(id, localUpdates);
+
+    // If we have an Eventbrite ID, push the event-level update (not tickets)
     if (local.eventbriteId) {
       const ebPayload: UpdateEventbriteEventPayload = {
         event: {},
@@ -89,13 +135,13 @@ export async function PUT(
       if (data.title) ebPayload.event.name = { html: data.title };
       if (data.description !== undefined)
         ebPayload.event.description = { html: data.description };
-      if (data.start && data.timezone) {
+      if (data.start && (data.timezone || local.timezone)) {
         ebPayload.event.start = {
           timezone: data.timezone ?? local.timezone ?? "UTC",
           utc: new Date(data.start).toISOString().replace(/\.\d{3}Z$/, "Z"),
         };
       }
-      if (data.end && data.timezone) {
+      if (data.end && (data.timezone || local.timezone)) {
         ebPayload.event.end = {
           timezone: data.timezone ?? local.timezone ?? "UTC",
           utc: new Date(data.end).toISOString().replace(/\.\d{3}Z$/, "Z"),
@@ -107,10 +153,16 @@ export async function PUT(
       if (data.online_event !== undefined)
         ebPayload.event.online_event = data.online_event;
 
-      await eventbrite.updateEvent(local.eventbriteId, ebPayload);
+      // Only call if we have something to update
+      if (Object.keys(ebPayload.event).length > 0) {
+        await eventbrite.updateEvent(local.eventbriteId, ebPayload);
+      }
     }
 
-    return NextResponse.json({ event: updatedLocal });
+    return NextResponse.json({
+      event: updatedLocal,
+      note: ticketNote,
+    });
   } catch (err) {
     console.error(`[PUT /api/events/${id}]`, err);
 

@@ -17,8 +17,20 @@ Instructions for Grok:
 
 ### Open Items
 
-[2026-12-26] Test create flow after ticket class + form overhaul
+[2026-12-26] Test create + edit flows after form overhaul and edit page mirror
 Status: Open – code complete on main, needs human deploy + test
+Category: Testing & Deployment
+Description:
+Claude completed edit page polish (commits ~2888dee / cb989bd):
+- Edit page now mirrors create form (timezone select, online fields, full venue, ticket class local-only, no currency, validation, UX).
+- PUT accepts and stores additional fields locally; Eventbrite updates for event-level fields where supported.
+Previous create flow (ticket class, defaults) also complete.
+
+Recommended Action:
+Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test both create and edit on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates).
+
+[2026-12-26] Test create flow after ticket class + form overhaul
+Status: Open – superseded by above (includes edit now)
 Category: Testing & Deployment
 Description:
 Commit 8eb5e5e (irishka2863) + progress update bc297c5 completed the remaining work:
@@ -76,6 +88,35 @@ Description: High-level architecture agreed and documented. Multi-phase plan mov
 
 --------------------------------------------------
 
+### 2026-12-26 Daily Review (edit page polish complete)
+
+Claude (irishka2863) completed Phase 2B edit page mirror to create form (commits 2888dee3 and progress update cb989bd):
+- Rewrote src/app/events/[id]/page.tsx: timezone select, online event checkbox + URL, full venue fieldset, ticket class fieldset (name/type/quantity/price), removed currency, client validation (end > start), loading/success/error UX, pre-fills from local data.
+- Expanded PUT /api/events/:id to accept venue, online_event, online_url, ticketClass; stores locally (ticket changes local-only with note; event-level fields pushed to Eventbrite when ID exists).
+- Types and POST already prepared for online fields + ticket metadata.
+
+List page remains clean (status + EB ID).
+
+No new blockers. Human action still required to merge main → live and re-test create + edit end-to-end.
+
+Next Action for Claude:
+While awaiting human verification on live: add cancel and delete actions (with confirmation modals) to the events list page, calling existing API routes. Improve any missing error feedback. Do not start Phase 2C.
+
+### 2026-12-26 Daily Review (online fields storage for create)
+
+Commits by irishka2863 (5ca2285 then f599929):
+- Added online_event and online_url to LocalEvent type.
+- Updated POST /api/events to store online_event and online_url on the local event, and also store ticket class type + price_cents in the local ticketClasses array.
+
+This prepares the data model so the edit page can load and display online event fields. Edit page itself (src/app/events/[id]/page.tsx) is still the older version (has currency field, no online/venue/ticket fields).
+
+claude-progress.txt remains the empty template (no progress log in these commits).
+
+No new human action required. Existing open items for re-testing create on live still apply.
+
+Next Action for Claude:
+Continue polishing the edit page to mirror create form fields (load and display online_event/online_url, full venue, ticket class info; remove currency input; add validation). Update progress log when done.
+
 ### 2026-12-26 Daily Review (ticket class + create form complete)
 
 Commit 8eb5e5e4d82949e2431b8bd59bb708d0141e4dd2 by irishka2863 (followed by progress log bc297c5):
@@ -106,3 +147,31 @@ Human Action Needed:
 
 Next Action for Claude:
 While waiting for human re-test: polish the edit page to support viewing/editing ticket class and online URL (mirror create form fields where sensible), and add basic client-side validation/error UX improvements. Do not start Phase 2C (webhooks/HubSpot) until create is verified on live.
+
+### 2026-12-25 Human test.
+Firebase build after Claude's edits returned an error. Here is the log:
+
+./src/lib/firestore/events.ts:73:19
+Type error: Conversion of type 'Partial<Record<string, unknown>>' to type 'LocalEvent' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Partial<Record<string, unknown>>' is missing the following properties from type 'LocalEvent': id, eventbriteId, status, title, and 5 more.
+
+
+\u001b[0m \u001b[90m 71 |\u001b[39m   }\u001b[33m;\u001b[39m
+ \u001b[90m 72 |\u001b[39m
+\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 73 |\u001b[39m   \u001b[36mconst\u001b[39m cleaned \u001b[33m=\u001b[39m stripUndefined(event \u001b[36mas\u001b[39m unknown \u001b[36mas\u001b[39m \u001b[33mRecord\u001b[39m\u001b[33m<\u001b[39m\u001b[33mstring\u001b[39m\u001b[33m,\u001b[39m unknown\u001b[33m>\u001b[39m) \u001b[36mas\u001b[39m \u001b[33mLocalEvent\u001b[39m\u001b[33m;\u001b[39m
+ \u001b[90m    |\u001b[39m                   \u001b[31m\u001b[1m^\u001b[22m\u001b[39m
+ \u001b[90m 74 |\u001b[39m   \u001b[90m// Ensure required fields that must always exist\u001b[39m
+ \u001b[90m 75 |\u001b[39m   cleaned\u001b[33m.\u001b[39mid \u001b[33m=\u001b[39m event\u001b[33m.\u001b[39mid\u001b[33m;\u001b[39m
+ \u001b[90m 76 |\u001b[39m   cleaned\u001b[33m.\u001b[39meventbriteId \u001b[33m=\u001b[39m event\u001b[33m.\u001b[39meventbriteId\u001b[33m;\u001b[39m\u001b[0m
+Next.js build worker exited with code: 1 and signal: null
+Restoring original next config in project root
+/layers/google.nodejs.firebasenextjs/npm_modules/node_modules/@apphosting/common/dist/index.js:64
+                reject(new Error(`Build process exited with error code ${code}.`));
+                       ^
+
+Error: Build process exited with error code 1.
+    at ChildProcess.<anonymous> (/layers/google.nodejs.firebasenextjs/npm_modules/node_modules/@apphosting/common/dist/index.js:64:24)
+    at ChildProcess.emit (node:events:514:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:324:12)
+
+Node.js v24.23.0

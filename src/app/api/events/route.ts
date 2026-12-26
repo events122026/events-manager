@@ -92,6 +92,8 @@ export async function POST(req: NextRequest) {
       currency: data.currency,
       capacity: data.capacity,
       venue: data.venue,
+      online_event: data.online_event,
+      online_url: data.online_url,
       status: "draft",
     });
 
@@ -164,6 +166,8 @@ export async function POST(req: NextRequest) {
             name: createdTicket.name,
             quantityTotal: createdTicket.quantity_total,
             cost: createdTicket.free || createdTicket.donation ? "free" : createdTicket.cost?.display,
+            type: tcInput.type,
+            price_cents: tcInput.price_cents,
           },
         ],
       });

@@ -24,11 +24,15 @@ export interface LocalEvent {
   };
   capacity?: number | null;
   currency?: string;
+  online_event?: boolean;
+  online_url?: string;
   // Ticket classes are stored as a simple array for now
   ticketClasses?: Array<{
     name: string;
     cost?: string; // e.g. "USD,1000" (Eventbrite format) or free
     quantityTotal?: number;
+    type?: "donation" | "free" | "paid";
+    price_cents?: number;
   }>;
   lastSyncedAt: string | null; // ISO
   createdAt: string; // ISO
