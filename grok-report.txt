@@ -17,8 +17,20 @@ Instructions for Grok:
 
 ### Open Items
 
-[2026-12-26] Test create + edit flows after form overhaul and edit page mirror
+[2026-12-26] Test full Phase 2B flows (create, edit, cancel, delete) on live
 Status: Open – code complete on main, needs human deploy + test
+Category: Testing & Deployment
+Description:
+Claude completed:
+- Edit page polish (mirrors create form).
+- Cancel/Delete actions on list page + new POST /api/events/:id/cancel route (commit 172acfbf).
+Previous create flow (ticket class, defaults, stripUndefined) also complete.
+
+Recommended Action:
+Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create, edit, cancel, and delete on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates; cancel/delete with confirmation).
+
+[2026-12-26] Test create + edit flows after form overhaul and edit page mirror
+Status: Open – superseded by above (now includes cancel/delete)
 Category: Testing & Deployment
 Description:
 Claude completed edit page polish (commits ~2888dee / cb989bd):
@@ -30,7 +42,7 @@ Recommended Action:
 Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test both create and edit on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, online URL, ticket class on Eventbrite for create; edit updates).
 
 [2026-12-26] Test create flow after ticket class + form overhaul
-Status: Open – superseded by above (includes edit now)
+Status: Open – superseded by above
 Category: Testing & Deployment
 Description:
 Commit 8eb5e5e (irishka2863) + progress update bc297c5 completed the remaining work:
@@ -44,7 +56,7 @@ Recommended Action:
 Human: merge/cherry-pick to the `live` branch, redeploy Firebase App Hosting if needed, and re-test create on https://events-manager--azur-bf829.us-east4.hosted.app/ (empty optionals, full venue, ticket class on Eventbrite, online URL in description).
 
 [2026-12-25] Re-test create event on live after Firestore/ticket/form fix
-Status: Open – immediate human action required
+Status: Open – superseded
 Category: Testing / Deployment
 Description:
 Claude completed:
@@ -87,6 +99,19 @@ Status: Resolved
 Description: High-level architecture agreed and documented. Multi-phase plan moved to grok-plan.txt. Claude now has focused Phase 2A prompt.
 
 --------------------------------------------------
+
+### 2026-12-26 Daily Review (cancel/delete actions complete)
+
+Claude (irishka2863) completed Phase 2B list page destructive actions (commit 172acfbf1a5d558bfcfa104652d1124b6e7ce68b):
+- Added new POST /api/events/[id]/cancel/route.ts: cancels on Eventbrite if linked, updates local status to canceled, handles already-canceled and EB failures gracefully.
+- Updated src/app/page.tsx: Cancel (for draft/live) and Delete buttons in Actions column, confirmation modal matching edit style, per-row loading disable, success/error messages, list refresh after action. View link remains only for live with EB ID.
+
+No blockers. Phase 2B CRUD (list/create/edit/cancel/delete) is now feature-complete on main.
+
+Human action still required to merge main → live and re-test the full flows end-to-end.
+
+Next Action for Claude:
+While awaiting human verification on live: add a status filter (All/Draft/Live/Canceled) to the events list page and ensure the table is responsive. Double-check the existing DELETE route for consistency with cancel (Eventbrite handling + local status). Do not start Phase 2C.
 
 ### 2026-12-26 Daily Review (edit page polish complete)
 
