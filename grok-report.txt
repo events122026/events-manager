@@ -17,20 +17,27 @@ Instructions for Grok:
 
 ### Open Items
 
-[2026-12-23] Initial Setup / Credentials
-Status: Open
-Category: Credentials & Configuration
+[2026-12-25] Firebase Project Initialization
+Status: Open / In Progress
+Category: Deployment & Hosting
 Description:
-- Eventbrite Private Token and Organization ID needed
-- HubSpot Access Token needed
-- Decision on transactional email provider (Resend / SendGrid / HubSpot)
-- Decision on final hosting platform (Firebase Blaze was preferred in instructions; confirm or change)
+Human confirmed Firebase hosting and attempted App Hosting setup. Encountered the "new database vs existing database" prompt during init. Detailed step-by-step instructions (including choosing a new Firestore Native mode database) were emailed to pinnacleone.irina@gmail.com.
 Recommended Action:
-Human must provide the required API tokens and confirm preferred email + hosting services before Phase 2 implementation can be fully tested end-to-end.
+Human to complete `firebase init` (new Firestore database, Native mode) and App Hosting backend connection to the GitHub repo, then configure environment variables/secrets. Once done, confirm and proceed to end-to-end testing of the Phase 2A backend.
 
 --------------------------------------------------
 
 ### Resolved Items
+
+[2026-12-25] Initial Setup / Credentials
+Status: Resolved
+Category: Credentials & Configuration
+Description:
+- Eventbrite Private Token and Organization ID configured (local .env + GitHub secrets). Token responses tested successfully.
+- HubSpot Access Token configured.
+- Email provider decided: Resend.
+- Hosting confirmed: Firebase (Blaze plan required).
+Note: Eventbrite organization name appearing as the personal profile (Irina Mityugova) is normal; use the numeric ORGANIZATION_ID. Clarification emailed.
 
 [2026-12-23] Phase 1 Architecture
 Status: Resolved
@@ -38,24 +45,21 @@ Description: High-level architecture agreed and documented. Multi-phase plan mov
 
 --------------------------------------------------
 
-### 2026-12-24 Daily Review
+### 2026-12-25 Daily Review
 
 Claude Progress Summary:
-- Phase 1 (architecture) completed and documented in grok-plan.txt.
-- Phase 2A instructions (Backend Core + Eventbrite Service) are active in claude-instructions.txt.
-- No implementation work reported yet. Progress log only contains the initial 2026-12-23 setup entry.
-- Status: Ready to start coding.
+- Phase 2A (Backend Core + Eventbrite Service) is fully implemented and reviewed.
+- Human credentials and hosting decisions received and processed.
+- Firebase initialization instructions emailed to human.
+- Status: Phase 2A complete; waiting on Firebase project setup for testing.
 
 Human Action Needed:
-- Existing credentials item remains open (Eventbrite token, Org ID, HubSpot token, email provider, hosting confirmation). Not blocking code writing — Claude can proceed with placeholders and mock data.
-- No new issues created (no immediate human blockers beyond the known credentials).
+- Complete Firebase project + Firestore (new Native mode database) + App Hosting setup using the emailed instructions.
+- Confirm the correct Eventbrite ORGANIZATION_ID.
+- Once Firebase is ready, run local or preview end-to-end test of event create/publish.
 
 Next Action for Claude:
-- Begin Phase 2A implementation: initialize the project structure, implement Eventbrite service layer, Firestore models, and API routes/callables using TypeScript. Use environment variable placeholders.
+- Stand by for testing confirmation. Once Phase 2A is verified live, prepare Phase 2B (Frontend Dashboard) instructions.
 
-[2026-12-25] Human contribution
-Eventbrite token, Org ID, HubSpot token, email provider (RESEND) - API tokens have been configured via local .env and secrets in GitHub. Tested token responses locally.
-For Eventbrite, organization does not give [Azur Agency](https://www.eventbrite.com/o/azur-agency-nonprofit-of-creatives-77640756343) info. Instead, it gives Irina Mityugova (profile attached to azur.irinam@gmail.com) as organization's name. Is this correct?
-Hosting confirmation - Firebase. 
-Attempted deployment with Firebase App Hosting, but it is requesting a choice between new database and existing one. Idk what to select. Please email instructions for Firebase init process to pinnacleone.irina@gmail.com
-
+[2026-12-25] Human contribution (processed)
+Eventbrite token, Org ID, HubSpot token, email provider (RESEND) configured. Eventbrite org name shows personal profile (normal). Hosting = Firebase. App Hosting prompted for new vs existing database — instructions emailed.
