@@ -22,9 +22,20 @@ export default function EditEventPage() {
     description: '',
     start: '',
     end: '',
-    timezone: 'UTC',
-    currency: 'USD',
+    timezone: 'America/Phoenix',
     capacity: '',
+    online_event: false,
+    online_url: '',
+    venueName: '',
+    venueAddress: '',
+    venueCity: '',
+    venueRegion: '',
+    venuePostalCode: '',
+    venueCountry: '',
+    ticketName: 'General Admission',
+    ticketType: 'donation' as 'donation' | 'free' | 'paid',
+    ticketQuantity: '100',
+    ticketPrice: '',
   });
 
   useEffect(() => {
@@ -43,23 +54,51 @@ export default function EditEventPage() {
           return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
         };
 
+        const tc = ev.ticketClasses?.[0];
+        let ticketType: 'donation' | 'free' | 'paid' = 'donation';
+        let ticketPrice = '';
+        if (tc?.type) {
+          ticketType = tc.type;
+        } else if (tc?.cost && tc.cost !== 'free') {
+          ticketType = 'paid';
+          // rough parse if display like "$10.00" or similar
+          const match = tc.cost.match(/[\d.]+/);
+          if (match) ticketPrice = match[0];
+        }
+
         setForm({
           title: ev.title,
           description: ev.description || '',
           start: toLocalInput(ev.start),
           end: toLocalInput(ev.end),
-          timezone: ev.timezone || 'UTC',
-          currency: ev.currency || 'USD',
+          timezone: ev.timezone || 'America/Phoenix',
           capacity: ev.capacity != null ? String(ev.capacity) : '',
+          online_event: ev.online_event ?? false,
+          online_url: ev.online_url || '',
+          venueName: ev.venue?.name || '',
+          venueAddress: ev.venue?.address || '',
+          venueCity: ev.venue?.city || '',
+          venueRegion: ev.venue?.region || '',
+          venuePostalCode: ev.venue?.postalCode || '',
+          venueCountry: ev.venue?.country || '',
+          ticketName: tc?.name || 'General Admission',
+          ticketType,
+          ticketQuantity: tc?.quantityTotal != null ? String(tc.quantityTotal) : '100',
+          ticketPrice,
         });
       })
       .catch((err) => setError(err.message || 'Failed to load event'))
       .finally(() => setLoading(false));
   }, [id]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    const { name, value, type } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
+    }));
   };
 
   const handleUpdate = async (e: React.FormEvent) => {
@@ -68,15 +107,53 @@ export default function EditEventPage() {
     setError(null);
     setMessage(null);
 
+    // Validate end > start
+    if (new Date(form.end) <= new Date(form.start)) {
+      setError('End time must be after start time');
+      setSaving(false);
+      return;
+    }
+
     const payload: Record<string, unknown> = {
-      title: form.title,
-      description: form.description || undefined,
+      title: form.title.trim(),
+      description: form.description.trim() || undefined,
       start: new Date(form.start).toISOString(),
       end: new Date(form.end).toISOString(),
       timezone: form.timezone,
-      currency: form.currency,
+      currency: 'USD', // hardcoded
+      online_event: form.online_event,
     };
+
     if (form.capacity) payload.capacity = parseInt(form.capacity, 10);
+    if (form.online_event && form.online_url.trim()) {
+      payload.online_url = form.online_url.trim();
+    } else {
+      payload.online_url = '';
+    }
+
+    // Venue: only include defined non-empty fields
+    const venue: Record<string, string> = {};
+    if (form.venueName.trim()) venue.name = form.venueName.trim();
+    if (form.venueAddress.trim()) venue.address = form.venueAddress.trim();
+    if (form.venueCity.trim()) venue.city = form.venueCity.trim();
+    if (form.venueRegion.trim()) venue.region = form.venueRegion.trim();
+    if (form.venuePostalCode.trim()) venue.postalCode = form.venuePostalCode.trim();
+    if (form.venueCountry.trim()) venue.country = form.venueCountry.trim();
+    if (Object.keys(venue).length > 0) payload.venue = venue;
+
+    // Ticket class
+    const ticketClass: Record<string, unknown> = {
+      name: form.ticketName.trim() || 'General Admission',
+      type: form.ticketType,
+      quantity_total: form.ticketQuantity ? parseInt(form.ticketQuantity, 10) : 100,
+    };
+    if (form.ticketType === 'paid' && form.ticketPrice) {
+      const dollars = parseFloat(form.ticketPrice);
+      if (!isNaN(dollars) && dollars >= 0) {
+        ticketClass.price_cents = Math.round(dollars * 100);
+      }
+    }
+    payload.ticketClass = ticketClass;
 
     try {
       const res = await fetch(`/api/events/${id}`, {
@@ -85,9 +162,10 @@ export default function EditEventPage() {
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Update failed');
+      if (!res.ok) throw new Error(data.error || data.message || 'Update failed');
       setEvent(data.event);
-      setMessage('Event updated successfully');
+      const note = data.note ? ` (${data.note})` : '';
+      setMessage(`Event updated successfully${note}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
@@ -177,7 +255,7 @@ export default function EditEventPage() {
             name="description"
             value={form.description}
             onChange={handleChange}
-            rows={4}
+            rows={3}
             className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -191,7 +269,7 @@ export default function EditEventPage() {
               value={form.start}
               onChange={handleChange}
               required
-              className="w-full border border-gray-300 rounded px-3 py-2"
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -202,7 +280,7 @@ export default function EditEventPage() {
               value={form.end}
               onChange={handleChange}
               required
-              className="w-full border border-gray-300 rounded px-3 py-2"
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
@@ -210,36 +288,175 @@ export default function EditEventPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">Timezone</label>
-            <input
+            <select
               name="timezone"
               value={form.timezone}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded px-3 py-2"
-            />
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="America/Phoenix">America/Phoenix (Tucson / MST)</option>
+              <option value="America/Denver">America/Denver</option>
+              <option value="America/Los_Angeles">America/Los_Angeles</option>
+              <option value="America/New_York">America/New_York</option>
+              <option value="UTC">UTC</option>
+            </select>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Currency</label>
+            <label className="block text-sm font-medium mb-1">Capacity</label>
             <input
-              name="currency"
-              value={form.currency}
+              type="number"
+              name="capacity"
+              value={form.capacity}
               onChange={handleChange}
-              maxLength={3}
-              className="w-full border border-gray-300 rounded px-3 py-2"
+              min="1"
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Capacity</label>
-          <input
-            type="number"
-            name="capacity"
-            value={form.capacity}
-            onChange={handleChange}
-            min="1"
-            className="w-full border border-gray-300 rounded px-3 py-2"
-          />
+          <label className="flex items-center">
+            <input
+              type="checkbox"
+              name="online_event"
+              checked={form.online_event}
+              onChange={handleChange}
+              className="mr-2"
+            />
+            Online Event
+          </label>
         </div>
+
+        {form.online_event && (
+          <div>
+            <label className="block text-sm font-medium mb-1">Online venue URL</label>
+            <input
+              type="url"
+              name="online_url"
+              value={form.online_url}
+              onChange={handleChange}
+              placeholder="https://discord.com/invite/..."
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="text-xs text-gray-500 mt-1">Stored locally. On create it is appended to description for Eventbrite.</p>
+          </div>
+        )}
+
+        <fieldset className="border border-gray-300 p-4 rounded">
+          <legend className="text-sm font-medium px-1">Venue (physical – optional / hybrid)</legend>
+          <div className="space-y-2 mt-2">
+            <input
+              name="venueName"
+              value={form.venueName}
+              onChange={handleChange}
+              placeholder="Venue name"
+              className="w-full border border-gray-300 rounded px-3 py-2"
+            />
+            <input
+              name="venueAddress"
+              value={form.venueAddress}
+              onChange={handleChange}
+              placeholder="Address"
+              className="w-full border border-gray-300 rounded px-3 py-2"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                name="venueCity"
+                value={form.venueCity}
+                onChange={handleChange}
+                placeholder="City"
+                className="w-full border border-gray-300 rounded px-3 py-2"
+              />
+              <input
+                name="venueRegion"
+                value={form.venueRegion}
+                onChange={handleChange}
+                placeholder="Region / State"
+                className="w-full border border-gray-300 rounded px-3 py-2"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                name="venuePostalCode"
+                value={form.venuePostalCode}
+                onChange={handleChange}
+                placeholder="Postal code"
+                className="w-full border border-gray-300 rounded px-3 py-2"
+              />
+              <input
+                name="venueCountry"
+                value={form.venueCountry}
+                onChange={handleChange}
+                placeholder="Country"
+                className="w-full border border-gray-300 rounded px-3 py-2"
+              />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="border border-gray-300 p-4 rounded">
+          <legend className="text-sm font-medium px-1">Ticket class</legend>
+          <div className="space-y-3 mt-2">
+            <div>
+              <label className="block text-sm font-medium mb-1">Name</label>
+              <input
+                name="ticketName"
+                value={form.ticketName}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded px-3 py-2"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Type</label>
+              <select
+                name="ticketType"
+                value={form.ticketType}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded px-3 py-2"
+              >
+                <option value="donation">Donation (free entry)</option>
+                <option value="free">Free</option>
+                <option value="paid">Paid</option>
+              </select>
+              {form.ticketType === 'donation' && (
+                <p className="text-xs text-gray-500 mt-1">
+                  Attendees can optionally donate; entry itself is free. Currency is always USD.
+                </p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-sm font-medium mb-1">Quantity</label>
+                <input
+                  type="number"
+                  name="ticketQuantity"
+                  value={form.ticketQuantity}
+                  onChange={handleChange}
+                  min="1"
+                  className="w-full border border-gray-300 rounded px-3 py-2"
+                />
+              </div>
+              {form.ticketType === 'paid' && (
+                <div>
+                  <label className="block text-sm font-medium mb-1">Price (USD)</label>
+                  <input
+                    type="number"
+                    name="ticketPrice"
+                    value={form.ticketPrice}
+                    onChange={handleChange}
+                    min="0"
+                    step="0.01"
+                    placeholder="10.00"
+                    className="w-full border border-gray-300 rounded px-3 py-2"
+                  />
+                </div>
+              )}
+            </div>
+            <p className="text-xs text-gray-500">
+              Ticket changes are stored locally. Eventbrite ticket class updates have constraints and are not pushed automatically.
+            </p>
+          </div>
+        </fieldset>
 
         <button
           type="submit"
