@@ -21,7 +21,7 @@ function nowIso(): string {
  * Recursively strip keys whose value is undefined.
  * Nested plain objects are cleaned; empty nested objects are omitted.
  */
-function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
+function stripUndefined(obj: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(obj)) {
     if (value === undefined) continue;
@@ -39,7 +39,7 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
       result[key] = value;
     }
   }
-  return result as Partial<T>;
+  return result;
 }
 
 /**
@@ -64,21 +64,26 @@ export async function createLocalEvent(
     venue: input.venue,
     capacity: input.capacity,
     currency: input.currency ?? "USD",
+    online_event: input.online_event,
+    online_url: input.online_url,
     ticketClasses: input.ticketClasses,
     lastSyncedAt: null,
     createdAt: timestamp,
     updatedAt: timestamp,
   };
 
-  const cleaned = stripUndefined(event as unknown as Record<string, unknown>) as LocalEvent;
-  // Ensure required fields that must always exist
+  // Strip undefined for Firestore, then re-assert required fields for the return type.
+  const cleaned = stripUndefined(
+    event as unknown as Record<string, unknown>
+  ) as unknown as LocalEvent;
+
   cleaned.id = event.id;
   cleaned.eventbriteId = event.eventbriteId;
   cleaned.status = event.status;
   cleaned.title = event.title;
   cleaned.start = event.start;
   cleaned.end = event.end;
-  cleaned.currency = event.currency;
+  cleaned.currency = event.currency ?? "USD";
   cleaned.lastSyncedAt = event.lastSyncedAt;
   cleaned.createdAt = event.createdAt;
   cleaned.updatedAt = event.updatedAt;
