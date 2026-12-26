@@ -1,35 +1,29 @@
-Polish Edit Page (continue after online fields storage)
-======================================================
+Add Cancel / Delete Actions to Events List (while human tests create+edit on live)
+====================================================================
 
-Recent commits (5ca2285, f599929) by irishka2863 added online_event + online_url to LocalEvent and store them (plus ticket type/price_cents) during create. Data model is ready.
+Edit page polish is complete on main (mirrored create form fields, local ticket storage, validation). Human is merging to live and re-testing both create and edit flows.
 
-Human is still merging/re-testing create on live. While waiting:
+While waiting:
 
-## Task: Finish mirroring create form fields on the edit page
+## Task: Add destructive actions to the list page
 
-File: `src/app/events/[id]/page.tsx`
+File: `src/app/page.tsx` (events list)
 
-1. Load existing event (including new online_event, online_url, venue, ticketClasses).
-2. Show the same core fields as the create form, pre-filled:
-   - Title, start/end, timezone (use a select if possible, matching create), description, capacity
-   - Online event checkbox + online venue URL
-   - Venue fields (name, address, city, region, postal, country) — read-only or editable as local only for now
-   - Ticket class summary: name, type (donation/free/paid), quantity, price if paid (display only; updates limited)
-3. Remove the currency input (hardcoded USD everywhere).
-4. On save (PUT /api/events/:id):
-   - Send only defined values.
-   - Confirm server-side updateLocalEvent strips undefined.
-   - For ticket class changes: store locally and log; do not attempt Eventbrite ticket class update yet (API constraints).
-5. Keep UX consistent with create: loading states, basic validation (end > start), clear error display, success message.
-6. Ensure list page still shows status + Eventbrite ID cleanly.
+1. In the Actions column, add Cancel and Delete buttons (conditionally shown based on status where sensible: e.g. Cancel for live/draft, Delete for any).
+2. Use confirmation modals (simple, matching existing style — or inline confirm() if no modal component yet) before calling:
+   - POST /api/events/:id/cancel (or the existing cancel route if different — check API)
+   - DELETE /api/events/:id
+3. After success, refresh the list or optimistically update status / remove the row.
+4. Surface clear success/error messages (reuse patterns from edit page).
+5. Keep the table clean; disable buttons during request.
 
 ## Additional small polish (if time)
-- Improve error messages (surface Eventbrite/Firestore text).
-- Simple toast or clear success feedback.
+- Consistent loading/error states.
+- Ensure View link only for live events with EB ID (already present).
 
 ## Out of scope
 - Phase 2C (webhooks, HubSpot, auth)
-- Multiple ticket classes
-- Creating or fully syncing Eventbrite venues on edit
+- New API routes unless the cancel/delete endpoints are missing (they should exist from 2A/2B).
+- Changing Eventbrite behavior beyond what the existing routes already do.
 
 Update `claude-progress.txt` when done. Do not deploy or touch the live branch.
