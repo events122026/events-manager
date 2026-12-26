@@ -1,69 +1,18 @@
-Priority Fix: Firestore undefined + default ticket class + create form UI
-=======================================================================
+Finish Create Flow: Wire Ticket Class + Update Form UI
+=====================================================
 
-Firebase App Hosting is live. Human re-tested:
+Previous commit (8bd36a6) partially addressed the priority fix:
+- Recursive stripUndefined is in createLocalEvent / updateLocalEvent.
+- ignoreUndefinedProperties is enabled.
+- createTicketClass + types exist in the Eventbrite service.
 
-1. Empty venue → 500 on field "venue" (undefined)
-2. Filled venue → 500 on field "ticketClasses" (undefined)
+Still missing (required to close the live 500 and make events usable):
 
-Same root cause: `createLocalEvent()` in `src/lib/firestore/events.ts` writes optional keys with value `undefined`. Firestore rejects them.
+## 1. Wire ticket class into POST /api/events
 
-Human also requested: update the create-event UI form so fields match what we send to Eventbrite / store locally, including ticket options (default = donation + free entry) and specific form defaults below.
+In `src/app/api/events/route.ts`:
 
----
-
-## Part A – Fix Firestore writes (required)
-
-1. In `createLocalEvent`:
-   - Build the document object, then **strip every key whose value is `undefined`** before `ref.set`.
-   - Do the same for nested objects (e.g. if venue is `{ name: undefined, city: "x" }`, either strip nested undefined or only include defined nested keys).
-   - Affected fields include at least: `description`, `venue`, `capacity`, `ticketClasses`, `timezone` (if optional).
-
-2. In `updateLocalEvent`:
-   - Strip `undefined` from the updates object before `ref.update`.
-
-3. Safety net in `src/lib/firebase-admin.ts`:
-   ```ts
-   db = getFirestore();
-   db.settings({ ignoreUndefinedProperties: true });
-   ```
-   Still strip explicitly; settings is defense in depth.
-
-4. Prefer omitting optional fields entirely rather than storing null unless null is intentional (e.g. eventbriteId starts as null is fine).
-
----
-
-## Part B – Eventbrite: create a default ticket class after the event
-
-Eventbrite **requires at least one Ticket Class** before an event is useful / publishable. Ticket classes are a second API call:
-
-  POST /v3/events/{event_id}/ticket_classes/
-
-**Default when client does not override** (human preference – donation with free entry):
-
-```json
-{
-  "ticket_class": {
-    "name": "General Admission",
-    "donation": true,
-    "free": true,
-    "quantity_total": 100
-  }
-}
-```
-
-If the form sends an explicit ticket:
-- **donation**: `{ name, donation: true, free: true, quantity_total }` — no cost
-- **free**: `{ name, free: true, quantity_total }` — no cost, donation false/omitted
-- **paid**: `{ name, quantity_total, cost: "USD,1000" }` — amount in cents after comma; do not set free/donation
-
-Implementation:
-1. Add `createTicketClass(eventId, payload)` to eventbrite service + types.
-2. After successful `createEvent`, create ticket class from form payload or the default above.
-3. Store ticketClasses on Firestore only when defined (strip undefined).
-4. If ticket class fails after event exists: log, return event + warning in JSON (document choice in progress log).
-
-Extend POST `/api/events` Zod schema for optional ticket class + online venue URL if needed:
+- Extend the Zod schema with optional `ticketClass` and `online_url` as previously specified:
 
 ```ts
 ticketClass: z.object({
@@ -72,79 +21,48 @@ ticketClass: z.object({
   quantity_total: z.number().int().positive().default(100),
   price_cents: z.number().int().nonnegative().optional(),
 }).optional(),
-online_url: z.string().url().optional(), // e.g. Discord invite; can append to description for Eventbrite
+online_url: z.string().url().optional(),
 ```
 
-Currency is always USD (hardcode; no form field).
+- After successful `eventbrite.createEvent`, call `eventbrite.createTicketClass` with:
+  - Default (if no ticketClass or type donation): `{ ticket_class: { name: "General Admission", donation: true, free: true, quantity_total: 100 } }`
+  - free: `{ name, free: true, quantity_total }`
+  - paid: `{ name, quantity_total, cost: "USD," + price_cents }`
 
----
+- If ticket class creation fails, still return the event with a `warning` field in the JSON (do not fail the whole request).
 
-## Part C – Update create form UI (`src/app/events/new/page.tsx`)
+- If `online_url` is provided, append a line to the Eventbrite description HTML (e.g. `<p>Join online: <a href="...">...</a></p>`).
 
-### Form default values (human-specified)
+- Pass `ticketClasses` into `createLocalEvent` only when defined (stripUndefined will handle it).
 
-Pre-fill the form on load with these defaults (user can still edit):
+## 2. Update create form (`src/app/events/new/page.tsx`)
 
-| Field | Default |
-|--------|--------|
-| Title | Creative Workshop |
-| Start | **next Monday 09:00** local (compute from "today") |
-| End | **next Monday 10:00** local |
-| Timezone | `America/Phoenix` (Tucson AZ / MST, no DST) |
-| Currency | **USD always** — **remove the currency input** from the UI; hardcode `USD` in the payload |
-| Description | Enjoy networking with creatives around the world! |
-| Capacity | 100 |
-| Online event | **checked by default** |
-| Online venue URL | https://discord.com/invite/kgEg647buC |
-| Venue name | Azur Agency |
-| Address | 1632 N Louis Ln |
-| City | Tucson |
-| Region | Arizona |
-| Postal code | 85712 |
-| Country | United States |
+Implement the exact defaults and fields from the previous instructions:
 
-Helper to compute next Monday 9am/10am in local browser time for `datetime-local` values (format `YYYY-MM-DDTHH:mm`). If today is Monday before 9am, still use *next* Monday (always the upcoming Monday, not today).
+- Pre-fill on load:
+  - title: "Creative Workshop"
+  - start/end: next Monday 09:00 / 10:00 local (helper: always the upcoming Monday, not today)
+  - timezone: "America/Phoenix"
+  - description: "Enjoy networking with creatives around the world!"
+  - capacity: 100
+  - online_event: true
+  - online_url: "https://discord.com/invite/kgEg647buC"
+  - venue: name "Azur Agency", address "1632 N Louis Ln", city "Tucson", region "Arizona", postalCode "85712", country "United States"
 
-### Fields to show
+- Remove the currency input entirely; always send `currency: "USD"`.
 
-**Core**
-- Title *
-- Start * / End * (validate end > start)
-- Timezone (default `America/Phoenix`; short select including America/Phoenix, America/Denver, America/Los_Angeles, America/New_York, UTC is fine)
+- Add ticket section: name (default General Admission), type select (Donation / Free / Paid, default Donation), quantity (default 100), price_cents only when Paid.
 
-**Details**
-- Description
-- Capacity
-- Online event (checkbox, default on)
-- **Online venue URL** (text/url input, default Discord link above) — when online is checked, show this field. Send as `online_url`. For Eventbrite, if there is no dedicated field, append a line to the description HTML (e.g. `Join online: {url}`) when creating the event.
+- Show online URL field when online is checked.
 
-**Venue** (physical defaults pre-filled; still editable)
-- Name, Address, City, Region, Postal code, Country
-- When online is checked, keep venue visible but optional (hybrid-friendly); still send only defined keys.
+- Expand venue fields to include address, region, postalCode.
 
-**Ticket (one class)**
-- Name default "General Admission"
-- Type default **Donation (free entry)** | Free | Paid
-- Quantity default 100
-- Price only if Paid
+- On submit, build payload that never sends undefined; include ticketClass and online_url when set.
 
-**Payload rules**
-- Never send `undefined`. Omit empty strings; strip nested undefined.
-- Always send `currency: "USD"` (no UI field).
-- Prefer always sending `ticketClass` from the form so UI and API stay aligned.
+- Keep existing loading / error / success / redirect behavior.
 
-**UX**
-- Helper text under ticket type for donation.
-- Loading / error / success; redirect to edit on success.
+## 3. Reporting
 
-Optionally mirror on edit page if low effort; else note in claude-progress.txt.
+Update `claude-progress.txt` with what you changed, any warnings chosen, and confirmation that a create should now succeed without Firestore undefined errors and with a ticket class.
 
----
-
-## Part D – Out of scope
-
-- Multiple ticket classes UI
-- Eventbrite venue_id creation
-- HubSpot / webhooks / auth
-
-Commit in logical steps if useful. Update `claude-progress.txt`. App Hosting may track `live` — human merges/redeploys after your commits.
+Do not start HubSpot, webhooks, or auth. Commit when the form + API are consistent and the undefined path is fully covered.
