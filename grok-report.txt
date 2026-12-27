@@ -55,6 +55,17 @@ Description:
 Status: Resolved
 Description: High-level architecture agreed; multi-phase plan in grok-plan.txt.
 
+### 2026-12-27 Daily Review (duration preserve + image field)
+
+Claude completed the two UI polish tasks from prior instructions:
+- Auto-preserve duration when start datetime changes on create (src/app/events/new/page.tsx) and edit (src/app/events/[id]/page.tsx) forms (computes duration in ms, sets end = newStart + duration).
+- Event image file input with client-side validation (reject non-JPEG/PNG, >10 MB, <1080×540; warn if ratio outside ~1.8–2.2), preview + dimensions/ratio display. Stored as data URL in LocalEvent.imageData (Firestore). No Eventbrite media upload yet (gap documented).
+- Types and API schemas updated. Admin auth left untouched.
+
+Human action still required: merge main → live and re-test full create/edit/publish/cancel/delete flows (including new image field; note Firestore 1 MB doc size limit for large base64 images). Image remains local-only until media upload is wired.
+
+Next for Claude: implement Eventbrite media upload (official /v3/media/upload/ flow for type=image-event-logo) so selected images become real event logos, then simple admin auth.
+
 ### 2026-12-26 Daily Review (tax org settings + new UI requests)
 
 Human:
