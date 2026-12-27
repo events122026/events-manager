@@ -32,7 +32,7 @@ const updateSchema = z.object({
   capacity: z.number().int().positive().nullable().optional(),
   online_event: z.boolean().optional(),
   online_url: z.string().url().optional().or(z.literal("")),
-  imageData: z.string().optional(), // data URL for event image (local storage only for now)
+  imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
   venue: z
     .object({
       name: z.string().optional(),
@@ -88,6 +88,29 @@ export async function PUT(
 
     const data = parsed.data;
 
+    // Upload new image if provided
+    let logoId: string | undefined;
+    let imageUrl: string | undefined;
+    let imageUploadWarning: string | undefined;
+
+    if (data.imageData) {
+      try {
+        const { buffer, mimeType } = eventbrite.dataUrlToBuffer(data.imageData);
+        const media = await eventbrite.uploadEventLogo(buffer, {
+          mimeType,
+          filename: mimeType.includes("png") ? "event-logo.png" : "event-logo.jpg",
+        });
+        logoId = media.id;
+        imageUrl = media.url || media.original?.url;
+      } catch (imgErr) {
+        console.error(`[PUT /api/events/${id}] image upload failed`, imgErr);
+        imageUploadWarning =
+          imgErr instanceof Error
+            ? imgErr.message
+            : "Failed to upload image to Eventbrite";
+      }
+    }
+
     // Prepare local updates
     const localUpdates: Parameters<typeof updateLocalEvent>[1] = {
       title: data.title,
@@ -99,10 +122,19 @@ export async function PUT(
       capacity: data.capacity ?? undefined,
       online_event: data.online_event,
       online_url: data.online_url || undefined,
-      imageData: data.imageData,
       venue: data.venue,
       lastSyncedAt: new Date().toISOString(),
     };
+
+    if (logoId) {
+      localUpdates.eventbriteImageId = logoId;
+      localUpdates.imageUrl = imageUrl;
+      // Clear large data URL once uploaded successfully
+      localUpdates.imageData = undefined;
+    } else if (data.imageData !== undefined && !logoId) {
+      // Upload failed or not attempted — keep prior behavior only if needed
+      localUpdates.imageData = data.imageData;
+    }
 
     let ticketNote: string | undefined;
     if (data.ticketClass) {
@@ -154,6 +186,7 @@ export async function PUT(
         ebPayload.event.capacity = data.capacity ?? undefined;
       if (data.online_event !== undefined)
         ebPayload.event.online_event = data.online_event;
+      if (logoId) ebPayload.event.logo_id = logoId;
 
       // Only call if we have something to update
       if (Object.keys(ebPayload.event).length > 0) {
@@ -161,9 +194,11 @@ export async function PUT(
       }
     }
 
+    const notes = [ticketNote, imageUploadWarning].filter(Boolean);
+
     return NextResponse.json({
       event: updatedLocal,
-      note: ticketNote,
+      note: notes.length ? notes.join("; ") : undefined,
     });
   } catch (err) {
     console.error(`[PUT /api/events/${id}]`, err);

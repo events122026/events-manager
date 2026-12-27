@@ -1,5 +1,5 @@
 /**
- * POST /api/events  – Create a new event (local + Eventbrite draft + default ticket class + optional logo)
+ * POST /api/events  – Create a new event (local + Eventbrite draft + default ticket class)
  * GET  /api/events  – List local events
  */
 
@@ -112,28 +112,31 @@ export async function POST(req: NextRequest) {
         : joinLine;
     }
 
-    // Optional: upload image to Eventbrite first so we can set logo_id
+    // Upload image to Eventbrite media if provided (before creating the event)
     let logoId: string | undefined;
     let imageUrl: string | undefined;
-    let imageWarning: string | undefined;
+    let imageUploadWarning: string | undefined;
 
     if (data.imageData) {
       try {
         const { buffer, mimeType } = eventbrite.dataUrlToBuffer(data.imageData);
-        const media = await eventbrite.uploadEventLogo(buffer, { mimeType });
+        const media = await eventbrite.uploadEventLogo(buffer, {
+          mimeType,
+          filename: mimeType.includes("png") ? "event-logo.png" : "event-logo.jpg",
+        });
         logoId = media.id;
         imageUrl = media.url || media.original?.url;
       } catch (imgErr) {
-        console.error("[POST /api/events] logo upload failed", imgErr);
-        imageWarning =
+        console.error("[POST /api/events] image upload failed", imgErr);
+        imageUploadWarning =
           imgErr instanceof Error
-            ? `Image upload failed: ${imgErr.message}`
-            : "Image upload failed";
-        // Continue without logo; still store the data URL locally as fallback
+            ? imgErr.message
+            : "Failed to upload image to Eventbrite";
+        // Continue without logo — event can still be created
       }
     }
 
-    // 1. Create local record first (ticketClasses stored after EB success)
+    // 1. Create local record (store Eventbrite image id/url, not large base64)
     const local = await createLocalEvent({
       title: data.title,
       description: descriptionHtml || undefined,
@@ -145,14 +148,14 @@ export async function POST(req: NextRequest) {
       venue: data.venue,
       online_event: data.online_event,
       online_url: data.online_url,
-      // Prefer not to store large base64 once upload succeeds
-      imageData: logoId ? undefined : data.imageData,
-      imageId: logoId,
+      eventbriteImageId: logoId,
       imageUrl,
+      // Only keep a short reference; avoid persisting full data URL after success
+      imageData: logoId ? undefined : data.imageData,
       status: "draft",
     });
 
-    // 2. Create draft on Eventbrite
+    // 2. Create draft on Eventbrite (with logo_id when available)
     const ebPayload: CreateEventbriteEventPayload = {
       event: {
         name: { html: data.title },
@@ -170,7 +173,7 @@ export async function POST(req: NextRequest) {
         listed: false,
         shareable: true,
         capacity: data.capacity,
-        logo_id: logoId,
+        ...(logoId ? { logo_id: logoId } : {}),
       },
     };
 
@@ -223,7 +226,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const warning = [ticketWarning, imageWarning].filter(Boolean).join("; ") || undefined;
+    const warnings = [ticketWarning, imageUploadWarning].filter(Boolean);
 
     return NextResponse.json(
       {
@@ -232,11 +235,12 @@ export async function POST(req: NextRequest) {
           id: ebEvent.id,
           url: ebEvent.url,
           status: ebEvent.status,
+          logo_id: logoId ?? null,
         },
         ticketClass: createdTicket
           ? { id: createdTicket.id, name: createdTicket.name }
           : null,
-        warning,
+        warning: warnings.length ? warnings.join("; ") : undefined,
       },
       { status: 201 }
     );
