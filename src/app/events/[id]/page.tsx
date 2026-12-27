@@ -1,9 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { LocalEvent } from '@/lib/types/event';
+
+function formatDatetimeLocal(date: Date): string {
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 export default function EditEventPage() {
   const params = useParams();
@@ -16,6 +21,11 @@ export default function EditEventPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [imageWarning, setImageWarning] = useState<string | null>(null);
+  const [imageDims, setImageDims] = useState<{ width: number; height: number; ratio: number } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
     title: '',
@@ -36,6 +46,7 @@ export default function EditEventPage() {
     ticketType: 'donation' as 'donation' | 'free' | 'paid',
     ticketQuantity: '100',
     ticketPrice: '',
+    imageData: '',
   });
 
   useEffect(() => {
@@ -85,7 +96,12 @@ export default function EditEventPage() {
           ticketType,
           ticketQuantity: tc?.quantityTotal != null ? String(tc.quantityTotal) : '100',
           ticketPrice,
+          imageData: ev.imageData || '',
         });
+
+        if (ev.imageData) {
+          setImagePreview(ev.imageData);
+        }
       })
       .catch((err) => setError(err.message || 'Failed to load event'))
       .finally(() => setLoading(false));
@@ -95,10 +111,81 @@ export default function EditEventPage() {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value, type } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    }));
+    setForm((prev) => {
+      const next = {
+        ...prev,
+        [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
+      };
+
+      // Preserve duration when start changes
+      if (name === 'start' && prev.start && prev.end) {
+        const oldStart = new Date(prev.start);
+        const oldEnd = new Date(prev.end);
+        if (!isNaN(oldStart.getTime()) && !isNaN(oldEnd.getTime())) {
+          const durationMs = oldEnd.getTime() - oldStart.getTime();
+          const newStart = new Date(value);
+          if (!isNaN(newStart.getTime())) {
+            const newEnd = new Date(newStart.getTime() + durationMs);
+            next.end = formatDatetimeLocal(newEnd);
+          }
+        }
+      }
+
+      return next;
+    });
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setImageError(null);
+    setImageWarning(null);
+    setImageDims(null);
+    setImagePreview(null);
+    setForm((prev) => ({ ...prev, imageData: '' }));
+
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      setImageError('Only JPEG or PNG images are allowed.');
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setImageError('Image must be 10 MB or smaller.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const width = img.naturalWidth;
+        const height = img.naturalHeight;
+        const ratio = width / height;
+
+        setImageDims({ width, height, ratio });
+        setImagePreview(dataUrl);
+
+        if (width < 1080 || height < 540) {
+          setImageError(`Image is too small (${width}×${height}). Minimum recommended: 1080×540 (prefer 2160×1080).`);
+          setForm((prev) => ({ ...prev, imageData: '' }));
+          return;
+        }
+
+        if (ratio < 1.8 || ratio > 2.2) {
+          setImageWarning(
+            `Aspect ratio is ${ratio.toFixed(2)}:1 (not ~2:1). Eventbrite will crop it. Recommended: 2160×1080 (2:1).`
+          );
+        }
+
+        setForm((prev) => ({ ...prev, imageData: dataUrl }));
+      };
+      img.onerror = () => setImageError('Could not read image dimensions.');
+      img.src = dataUrl;
+    };
+    reader.onerror = () => setImageError('Failed to read file.');
+    reader.readAsDataURL(file);
   };
 
   const handleUpdate = async (e: React.FormEvent) => {
@@ -106,6 +193,12 @@ export default function EditEventPage() {
     setSaving(true);
     setError(null);
     setMessage(null);
+
+    if (imageError) {
+      setError(imageError);
+      setSaving(false);
+      return;
+    }
 
     // Validate end > start
     if (new Date(form.end) <= new Date(form.start)) {
@@ -130,6 +223,7 @@ export default function EditEventPage() {
     } else {
       payload.online_url = '';
     }
+    if (form.imageData) payload.imageData = form.imageData;
 
     // Venue: only include defined non-empty fields
     const venue: Record<string, string> = {};
@@ -284,6 +378,7 @@ export default function EditEventPage() {
             />
           </div>
         </div>
+        <p className="text-xs text-gray-500 -mt-2">Changing the start time automatically adjusts the end time to preserve the original duration.</p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -341,6 +436,35 @@ export default function EditEventPage() {
             <p className="text-xs text-gray-500 mt-1">Stored locally. On create it is appended to description for Eventbrite.</p>
           </div>
         )}
+
+        <div>
+          <label className="block text-sm font-medium mb-1">Event image (optional)</label>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={handleImageChange}
+            className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            JPEG or PNG, max 10 MB. Recommended 2160×1080 (2:1). Minimum ~1080×540. Wrong ratio will be cropped by Eventbrite.
+          </p>
+          {imageError && <p className="text-red-600 text-sm mt-1">{imageError}</p>}
+          {imageWarning && <p className="text-amber-600 text-sm mt-1">{imageWarning}</p>}
+          {imagePreview && (
+            <div className="mt-2">
+              <img src={imagePreview} alt="Preview" className="max-w-full h-auto max-h-48 rounded border" />
+              {imageDims && (
+                <p className="text-xs text-gray-600 mt-1">
+                  {imageDims.width}×{imageDims.height} px · ratio {imageDims.ratio.toFixed(2)}:1
+                </p>
+              )}
+            </div>
+          )}
+          <p className="text-xs text-gray-400 mt-1">
+            Image is stored locally for now. Eventbrite media upload is not yet wired in the service layer.
+          </p>
+        </div>
 
         <fieldset className="border border-gray-300 p-4 rounded">
           <legend className="text-sm font-medium px-1">Venue (physical – optional / hybrid)</legend>
@@ -505,7 +629,7 @@ export default function EditEventPage() {
                 disabled={saving}
                 className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
               >
-                {saving ? 'Processing...' : 'Confirm'}
+                Confirm Delete
               </button>
             </div>
           </div>
