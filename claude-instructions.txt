@@ -1,35 +1,31 @@
-Phase 2C – Webhooks + HubSpot Sync
-=================================
+Phase 2D – Attendee Notification on Change/Cancel
+================================================
 
-Prior work (Phase 2B complete on main, including PR #4 media upload + admin auth):
-- Full CRUD for events (create/edit/publish/cancel/delete)
-- Status filter, duration preserve, image field with Eventbrite logo upload (soft-fail)
-- Simple admin auth (Bearer/cookie vs ADMIN_API_SECRET, login route)
-- Tax error messaging improved; org taxpayer info done by human
+Prior work:
+- Phase 2B complete (CRUD, filters, image upload, admin auth)
+- Phase 2C complete on main (PR #9): POST /api/webhooks/eventbrite processes order.* / attendee.* by fetching full resource and upserting HubSpot Contact (search-by-email). Signature verification gap documented.
 
-## Task: Implement Eventbrite webhooks + HubSpot contact sync
+## Task: Implement attendee notification emails
 
-1. Add a webhook endpoint (e.g. POST /api/webhooks/eventbrite) that:
-   - Receives Eventbrite webhook payloads (order.placed, attendee.updated, event.updated, etc.)
-   - Validates the webhook signature if documented (or note the gap)
-   - Enqueues or processes the relevant events
+When an event is updated (especially date/time change) or canceled/deleted via the dashboard:
 
-2. On new order / attendee:
-   - Search HubSpot by email first to avoid duplicates
-   - Create or update a Contact with:
-     - email, firstname, lastname
-     - custom properties (or standard where possible): eventbrite_event_id, event_name, ticket_type, order_id, registration_date
-   - Optionally create a Deal associated with the Contact (keep simple)
-   - Store the HubSpot contact ID in the local event/attendee record for reference
+1. Fetch current attendees from Eventbrite API (use existing getAttendees / getOrders helpers).
+2. For each attendee, send a transactional email notifying them of the change.
+3. Include in the email:
+   - Original event name
+   - Old date/time and new date/time (if rescheduled)
+   - Cancellation reason if applicable
+   - Link to the updated Eventbrite page or refund instructions
+4. Log the emails sent (console or simple local record).
 
-3. Use the existing Eventbrite service helpers where possible. Add HubSpot service module if not present.
+Use Resend (preferred; add RESEND_API_KEY if missing) or fall back to a simple HTML string if no key. Provide the email template as a React component or plain HTML string.
 
-Keep it focused and production-aware (error handling, logging). Do not expand into full attendee email notifications (that's Phase 2D) or multi-image.
+Keep the implementation focused and production-aware (error handling, rate limits, soft-fail so dashboard action succeeds even if email fails).
 
 ## Out of scope
-- Attendee notification emails on change/cancel (Phase 2D)
-- Full webhook signature verification if docs are incomplete (document the gap)
+- Full webhook signature verification
+- Deal creation or local storage of HubSpot IDs (already noted)
 - Deploying to live or merging to live branch
-- Tax settings or further auth polish
+- Multi-image or further auth polish
 
-Create a PR from 'claude' to 'main' when done, summarizing completed work, files changed, decisions, and any blockers/questions in the PR body.
+When done, open a PR from 'claude' to 'main' with a clear summary of completed work, files changed, decisions, and any blockers/questions in the PR body.
