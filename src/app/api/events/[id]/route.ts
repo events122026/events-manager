@@ -15,6 +15,7 @@ import {
 import type { UpdateEventbriteEventPayload } from "@/lib/eventbrite/types";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
 import { isAdminAuthorized } from "@/lib/auth";
+import { notifyAttendees } from "@/lib/email/notifications";
 
 const ticketClassSchema = z.object({
   name: z.string().min(1).optional(),
@@ -94,6 +95,10 @@ export async function PUT(
     }
 
     const data = parsed.data;
+
+    const scheduleChanged =
+      (data.start && data.start !== local.start) ||
+      (data.end && data.end !== local.end);
 
     // Upload new image if provided
     let logoId: string | undefined;
@@ -201,6 +206,25 @@ export async function PUT(
       }
     }
 
+    // Soft-fail attendee notifications on schedule change
+    if (scheduleChanged && local.eventbriteId) {
+      try {
+        const attendees = await eventbrite.getAttendees(local.eventbriteId, {
+          pageSize: 100,
+        });
+        await notifyAttendees(attendees, {
+          eventName: data.title || local.title,
+          oldStart: local.start,
+          newStart: data.start || local.start,
+          oldEnd: local.end,
+          newEnd: data.end || local.end,
+          isCancellation: false,
+        });
+      } catch (notifyErr) {
+        console.warn(`[PUT /api/events/${id}] attendee notify failed`, notifyErr);
+      }
+    }
+
     const notes = [ticketNote, imageUploadWarning].filter(Boolean);
 
     return NextResponse.json({
@@ -261,11 +285,42 @@ export async function DELETE(
           status: "canceled",
           lastSyncedAt: new Date().toISOString(),
         });
+
+        // Soft-fail notify on cancel-via-delete
+        try {
+          const attendees = await eventbrite.getAttendees(local.eventbriteId, {
+            pageSize: 100,
+          });
+          await notifyAttendees(attendees, {
+            eventName: local.title,
+            isCancellation: true,
+            cancellationReason: "Deleted / canceled via dashboard",
+          });
+        } catch (notifyErr) {
+          console.warn(`[DELETE /api/events/${id}] attendee notify failed`, notifyErr);
+        }
+
         return NextResponse.json({
           message:
             "Event canceled on Eventbrite (delete blocked – likely free orders). Local status set to canceled.",
           event: await getLocalEvent(id),
         });
+      }
+    }
+
+    // Soft-fail notify before local mark deleted
+    if (local.eventbriteId) {
+      try {
+        const attendees = await eventbrite.getAttendees(local.eventbriteId, {
+          pageSize: 100,
+        });
+        await notifyAttendees(attendees, {
+          eventName: local.title,
+          isCancellation: true,
+          cancellationReason: "Deleted via dashboard",
+        });
+      } catch (notifyErr) {
+        console.warn(`[DELETE /api/events/${id}] attendee notify failed`, notifyErr);
       }
     }
 
