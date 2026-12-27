@@ -35,6 +35,7 @@ const createSchema = z.object({
   capacity: z.number().int().positive().optional(),
   online_event: z.boolean().optional(),
   online_url: z.string().url().optional(),
+  imageData: z.string().optional(), // data URL for event image (local storage only for now)
   venue: z
     .object({
       name: z.string().optional(),
@@ -123,6 +124,7 @@ export async function POST(req: NextRequest) {
       venue: data.venue,
       online_event: data.online_event,
       online_url: data.online_url,
+      imageData: data.imageData,
       status: "draft",
     });
 
