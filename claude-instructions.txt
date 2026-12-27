@@ -1,35 +1,35 @@
-Wire Eventbrite media upload for event images + simple admin auth
-================================================================
+Phase 2C – Webhooks + HubSpot Sync
+=================================
 
-Prior work (Phase 2B):
-- Duration preserve on start change: done on create + edit.
-- Image field: client validation + preview + local data URL storage in Firestore done. Gap: no real Eventbrite attachment.
+Prior work (Phase 2B complete on main, including PR #4 media upload + admin auth):
+- Full CRUD for events (create/edit/publish/cancel/delete)
+- Status filter, duration preserve, image field with Eventbrite logo upload (soft-fail)
+- Simple admin auth (Bearer/cookie vs ADMIN_API_SECRET, login route)
+- Tax error messaging improved; org taxpayer info done by human
 
-## Task 1 (priority): Eventbrite image/logo upload
+## Task: Implement Eventbrite webhooks + HubSpot contact sync
 
-Official Eventbrite media upload (https://www.eventbrite.com/platform/docs/image-upload):
-1. GET /v3/media/upload/?type=image-event-logo (with OAuth) → upload instructions + upload_token.
-2. POST the file to the returned upload_url (multipart, using upload_data fields).
-3. POST /v3/media/upload/ with upload_token (+ crop_mask for 2:1) → returns image id.
-4. Attach the returned logo id when creating/updating the event (logo_id or equivalent field in the event payload).
+1. Add a webhook endpoint (e.g. POST /api/webhooks/eventbrite) that:
+   - Receives Eventbrite webhook payloads (order.placed, attendee.updated, event.updated, etc.)
+   - Validates the webhook signature if documented (or note the gap)
+   - Enqueues or processes the relevant events
 
-Implement in the existing Eventbrite service layer:
-- Add a media upload helper that takes a File/Buffer and returns the Eventbrite image id.
-- On create and update (and publish if needed), if an image is present, upload it and set the logo_id on the Eventbrite event instead of (or in addition to) storing only a local data URL.
-- Keep the existing client-side validation, preview, and min-size / ratio-warning UX.
-- Prefer not to store large base64 in Firestore once the Eventbrite upload succeeds; store the Eventbrite image id / URL instead.
-- Document any remaining gaps (e.g. crop focus point, structured content images).
+2. On new order / attendee:
+   - Search HubSpot by email first to avoid duplicates
+   - Create or update a Contact with:
+     - email, firstname, lastname
+     - custom properties (or standard where possible): eventbrite_event_id, event_name, ticket_type, order_id, registration_date
+   - Optionally create a Deal associated with the Contact (keep simple)
+   - Store the HubSpot contact ID in the local event/attendee record for reference
 
-Do not invent undocumented endpoints. Stick to the published media/upload flow.
+3. Use the existing Eventbrite service helpers where possible. Add HubSpot service module if not present.
 
-## Task 2: Simple admin auth (if time remains)
-
-Add a minimal auth gate for the dashboard (e.g. environment variable API key / shared secret checked on API routes, or a simple password form that sets a cookie). Protect the event list/create/edit pages and API routes. Keep it lightweight — no full OAuth yet.
+Keep it focused and production-aware (error handling, logging). Do not expand into full attendee email notifications (that's Phase 2D) or multi-image.
 
 ## Out of scope
-- Full Phase 2C (webhooks + HubSpot sync)
-- Multi-image galleries
-- Deploying or merging to the live branch
-- Tax settings payloads
+- Attendee notification emails on change/cancel (Phase 2D)
+- Full webhook signature verification if docs are incomplete (document the gap)
+- Deploying to live or merging to live branch
+- Tax settings or further auth polish
 
-Update claude-progress.txt when done.
+Create a PR from 'claude' to 'main' when done, summarizing completed work, files changed, decisions, and any blockers/questions in the PR body.
