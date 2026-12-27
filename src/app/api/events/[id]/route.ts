@@ -212,8 +212,16 @@ export async function PUT(
         const attendees = await eventbrite.getAttendees(local.eventbriteId, {
           pageSize: 100,
         });
+        let eventUrl: string | undefined;
+        try {
+          const eb = await eventbrite.getEvent(local.eventbriteId);
+          eventUrl = eb.url;
+        } catch {
+          // ignore
+        }
         await notifyAttendees(attendees, {
           eventName: data.title || local.title,
+          eventUrl,
           oldStart: local.start,
           newStart: data.start || local.start,
           oldEnd: local.end,
@@ -291,8 +299,16 @@ export async function DELETE(
           const attendees = await eventbrite.getAttendees(local.eventbriteId, {
             pageSize: 100,
           });
+          let eventUrl: string | undefined;
+          try {
+            const eb = await eventbrite.getEvent(local.eventbriteId);
+            eventUrl = eb.url;
+          } catch {
+            // ignore
+          }
           await notifyAttendees(attendees, {
             eventName: local.title,
+            eventUrl,
             isCancellation: true,
             cancellationReason: "Deleted / canceled via dashboard",
           });
@@ -314,8 +330,16 @@ export async function DELETE(
         const attendees = await eventbrite.getAttendees(local.eventbriteId, {
           pageSize: 100,
         });
+        let eventUrl: string | undefined;
+        try {
+          const eb = await eventbrite.getEvent(local.eventbriteId);
+          eventUrl = eb.url;
+        } catch {
+          // ignore
+        }
         await notifyAttendees(attendees, {
           eventName: local.title,
+          eventUrl,
           isCancellation: true,
           cancellationReason: "Deleted via dashboard",
         });
