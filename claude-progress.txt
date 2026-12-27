@@ -13,18 +13,7 @@ Instructions for Claude:
 
 ### Current Status
 
-[2026-12-26] Phase 2B UI polish – Duration preserve + event image upload
-- Implemented auto-adjust of end datetime when start changes (preserves original duration in ms) on both create (src/app/events/new/page.tsx) and edit (src/app/events/[id]/page.tsx) forms.
-- Added optional event image file input with client-side validation:
-  - Rejects non-JPEG/PNG, files >10 MB, and images smaller than 1080×540.
-  - Warns (does not block) if aspect ratio is outside ~1.8–2.2.
-  - Shows preview + measured dimensions/ratio.
-- Stored selected image as data URL in LocalEvent.imageData (Firestore). No Eventbrite media upload wired yet (no existing service endpoint; documented gap).
-- Updated types (src/lib/types/event.ts), create/update API schemas and local persistence (src/app/api/events/route.ts, src/app/api/events/[id]/route.ts).
-- Admin auth not touched (prioritized the two requested tasks).
-- Files changed: src/lib/types/event.ts, src/app/events/new/page.tsx, src/app/events/[id]/page.tsx, src/app/api/events/route.ts, src/app/api/events/[id]/route.ts, claude-progress.txt.
-
-Next: Human to merge main → live and re-test create/edit/publish (image is local-only for now; Eventbrite image attachment remains a gap). Firestore document size limit applies to large base64 images.
+(empty – ready for next update)
 
 --------------------------------------------------
 
