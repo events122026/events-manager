@@ -25,7 +25,7 @@ In POST /api/events/:id/publish (and the EventbriteApiError handler path):
    tax_settings / EVENT_TAX_SETTINGS_MISSING), return a clear 400 JSON response, e.g.:
    {
      "error": "Eventbrite tax settings required",
-     "message": "Complete Tax Settings for this event in Eventbrite before publishing. Open the event in Eventbrite → Payments & Tax → Tax Settings, answer the questions (Arizona / nonprofit as applicable), Save, then retry Publish.",
+     "message": "Complete Tax Settings in Eventbrite before publishing: https://www.eventbrite.com/organizations/finance-settings/taxpayer-info",
      "code": "EVENT_TAX_SETTINGS_MISSING",
      "eventbriteId": "..."
    }
