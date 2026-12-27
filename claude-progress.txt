@@ -13,7 +13,34 @@ Instructions for Claude:
 
 ### Current Status
 
-(empty – ready for next update)
+**2026-12-27 – Eventbrite media (logo) upload wired (Task 1 from claude-instructions)**
+
+Completed:
+- Implemented official 3-step media upload in `src/lib/eventbrite/service.ts`:
+  - `uploadEventLogo(buffer, options)` → GET instructions → multipart POST to upload_url → POST notify with upload_token + 2:1 crop_mask
+  - `dataUrlToBuffer()` helper for client data URLs
+- Extended types: `logo_id` on create/update payloads; `MediaUploadInstructions`, `EventbriteMediaImage`
+- Local model: `eventbriteImageId`, `imageUrl`; prefer these over large `imageData` after successful upload
+- `createLocalEvent` now persists image fields (was previously dropped)
+- POST `/api/events`: upload image before EB create, set `logo_id`, store id/url not base64; soft-fail with warning if upload fails
+- PUT `/api/events/:id`: same upload path on image change; updates EB `logo_id`
+- Client validation/preview/ratio warnings left unchanged
+
+Files changed:
+- `src/lib/eventbrite/service.ts`, `types.ts`
+- `src/lib/types/event.ts`, `src/lib/firestore/events.ts`
+- `src/app/api/events/route.ts`, `src/app/api/events/[id]/route.ts`
+
+Remaining gaps / notes:
+- Crop focus point is fixed default (top-left 1280×640). No interactive crop UI.
+- Structured-content / gallery images out of scope.
+- Task 2 (simple admin auth) not implemented this run — `ADMIN_API_SECRET` already in config/env; can gate routes next.
+- UI still sends data URL; after success Firestore no longer stores the large base64.
+- Form helper text still mentions local-only in places (cosmetic; API is wired).
+
+Out of scope (per instructions): Phase 2C webhooks/HubSpot, multi-image, live branch deploy, tax payloads.
+
+Next: human merge PR → re-test create/edit with real image against Eventbrite; optional Task 2 auth; then Phase 2C.
 
 --------------------------------------------------
 
