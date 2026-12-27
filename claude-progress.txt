@@ -13,43 +13,6 @@ Instructions for Claude:
 
 ### Current Status
 
-**2026-12-27 – Phase 2C: Eventbrite webhooks + HubSpot contact sync**
-
-Completed:
-- Added `src/lib/hubspot/service.ts`:
-  - searchContactByEmail, createContact, updateContact, upsertContactByEmail
-  - Uses HubSpot CRM v3 (`/crm/v3/objects/contacts`)
-  - Search-by-email first to avoid duplicates
-- Added `POST /api/webhooks/eventbrite`:
-  - Accepts thin Eventbrite webhook payload (`api_url` + `config.action`)
-  - For `order.*` and `attendee.*`: fetches full resource via existing Eventbrite client
-  - Upserts HubSpot Contact with email, name, eventbrite_event_id, event_name, ticket_type, order_id, registration_date
-  - Always returns 200 (even on processing errors) to avoid aggressive retries
-  - Logs actions and results
-
-Signature verification gap:
-- Official Eventbrite webhook docs do not clearly document a signature header or verification algorithm.
-- Endpoint is currently open. Documented in route comments. Production hardening (IP allowlist, shared secret, or future signature support) recommended.
-
-Files changed this run:
-- `src/lib/hubspot/service.ts` (new)
-- `src/app/api/webhooks/eventbrite/route.ts` (new)
-- `claude-progress.txt`
-
-Notes / decisions:
-- Custom properties (eventbrite_event_id, etc.) are set as string properties. Human must create matching custom properties in HubSpot portal if they do not already exist (or they will be ignored / require creation).
-- No Deal creation yet (kept simple as instructed).
-- No local storage of HubSpot contact ID yet (can be added when attendee collection exists).
-- Uses existing Eventbrite client for fetching full order/attendee from api_url.
-
-Out of scope: attendee notification emails (Phase 2D), full signature verification, live deploy, tax.
-
-Next: human review PR, merge to main, configure Eventbrite webhook URL to point at `/api/webhooks/eventbrite`, test with a real order, create any missing HubSpot custom properties. Then Phase 2D.
-
---------------------------------------------------
-
-### Previous
-
 **2026-12-27 – Eventbrite media (logo) upload + simple admin auth (Tasks 1 & 2 from claude-instructions)**
 
 Completed Task 1 (Eventbrite image/logo upload):
@@ -83,5 +46,38 @@ Remaining gaps / notes:
 Out of scope (per instructions): Phase 2C webhooks/HubSpot, multi-image, live branch deploy, tax payloads.
 
 Next: human review PR, merge to main, re-test image upload + auth against real Eventbrite credentials. Then Phase 2C.
+
+--------------------------------------------------
+
+### Previous
+
+**2026-12-27 – Eventbrite media (logo) upload wired (Task 1 from claude-instructions)**
+
+Completed:
+- Implemented official 3-step media upload in `src/lib/eventbrite/service.ts`:
+  - `uploadEventLogo(buffer, options)` → GET instructions → multipart POST to upload_url → POST notify with upload_token + 2:1 crop_mask
+  - `dataUrlToBuffer()` helper for client data URLs
+- Extended types: `logo_id` on create/update payloads; `MediaUploadInstructions`, `EventbriteMediaImage`
+- Local model: `eventbriteImageId`, `imageUrl`; prefer these over large `imageData` after successful upload
+- `createLocalEvent` now persists image fields (was previously dropped)
+- POST `/api/events`: upload image before EB create, set `logo_id`, store id/url not base64; soft-fail with warning if upload fails
+- PUT `/api/events/:id`: same upload path on image change; updates EB `logo_id`
+- Client validation/preview/ratio warnings left unchanged
+
+Files changed:
+- `src/lib/eventbrite/service.ts`, `types.ts`
+- `src/lib/types/event.ts`, `src/lib/firestore/events.ts`
+- `src/app/api/events/route.ts`, `src/app/api/events/[id]/route.ts`
+
+Remaining gaps / notes:
+- Crop focus point is fixed default (top-left 1280×640). No interactive crop UI.
+- Structured-content / gallery images out of scope.
+- Task 2 (simple admin auth) not implemented this run — `ADMIN_API_SECRET` already in config/env; can gate routes next.
+- UI still sends data URL; after success Firestore no longer stores the large base64.
+- Form helper text still mentions local-only in places (cosmetic; API is wired).
+
+Out of scope (per instructions): Phase 2C webhooks/HubSpot, multi-image, live branch deploy, tax payloads.
+
+Next: human merge PR → re-test create/edit with real image against Eventbrite; optional Task 2 auth; then Phase 2C.
 
 --------------------------------------------------
