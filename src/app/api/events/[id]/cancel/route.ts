@@ -53,9 +53,16 @@ export async function POST(
         const attendees = await eventbrite.getAttendees(local.eventbriteId, {
           pageSize: 100,
         });
+        let eventUrl: string | undefined;
+        try {
+          const eb = await eventbrite.getEvent(local.eventbriteId);
+          eventUrl = eb.url;
+        } catch {
+          // ignore — link is optional
+        }
         await notifyAttendees(attendees, {
           eventName: local.title,
-          eventUrl: undefined, // could fetch from EB if needed
+          eventUrl,
           isCancellation: true,
           cancellationReason: "Canceled via dashboard",
         });
