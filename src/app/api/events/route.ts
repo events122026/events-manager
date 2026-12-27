@@ -1,5 +1,5 @@
 /**
- * POST /api/events  – Create a new event (local + Eventbrite draft + default ticket class)
+ * POST /api/events  – Create a new event (local + Eventbrite draft + default ticket class + logo upload)
  * GET  /api/events  – List local events
  */
 
@@ -17,6 +17,7 @@ import type {
   CreateTicketClassPayload,
 } from "@/lib/eventbrite/types";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
+import { isAdminAuthorized } from "@/lib/auth";
 
 const ticketClassSchema = z.object({
   name: z.string().min(1).default("General Admission"),
@@ -76,7 +77,10 @@ function buildTicketPayload(tcInput: {
   return { ticket_class };
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const events = await listLocalEvents();
     return NextResponse.json({ events });
@@ -90,6 +94,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const body = await req.json();
     const parsed = createSchema.safeParse(body);
