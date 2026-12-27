@@ -14,7 +14,10 @@ import type {
   EventbriteAttendee,
   EventbriteOrder,
   EventbritePaginatedResponse,
+  MediaUploadInstructions,
+  EventbriteMediaImage,
 } from "./types";
+import { EventbriteApiError } from "./types";
 
 const orgId = () => config.eventbrite.organizationId();
 
@@ -154,4 +157,140 @@ export async function getOrders(
  */
 export async function getEvent(eventId: string): Promise<EventbriteEvent> {
   return eventbriteFetch<EventbriteEvent>(`/events/${eventId}/`);
+}
+
+/**
+ * Upload an event logo via the official 3-step Eventbrite media flow:
+ * 1. GET /v3/media/upload/?type=image-event-logo → instructions + upload_token
+ * 2. POST multipart file to the returned upload_url
+ * 3. POST /v3/media/upload/ with upload_token + 2:1 crop_mask → image id
+ *
+ * Accepts a Buffer (or Uint8Array) and optional mime/filename.
+ * Returns the Eventbrite media image (id + url).
+ *
+ * Docs: https://www.eventbrite.com/platform/docs/image-upload
+ */
+export async function uploadEventLogo(
+  fileBuffer: Buffer | Uint8Array,
+  options: {
+    mimeType?: string;
+    filename?: string;
+    /** Optional crop; defaults to a 2:1 mask from top-left */
+    cropMask?: {
+      top_left: { x: number; y: number };
+      width: number;
+      height: number;
+    };
+  } = {}
+): Promise<EventbriteMediaImage> {
+  const token = config.eventbrite.privateToken();
+  const baseUrl = config.eventbrite.baseUrl;
+  const mimeType = options.mimeType || "image/jpeg";
+  const filename =
+    options.filename ||
+    (mimeType.includes("png") ? "event-logo.png" : "event-logo.jpg");
+
+  // Step 1: retrieve upload instructions
+  const instructionsUrl = new URL(`${baseUrl}/media/upload/`);
+  instructionsUrl.searchParams.set("type", "image-event-logo");
+
+  const instructionsRes = await fetch(instructionsUrl.toString(), {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+  });
+
+  if (!instructionsRes.ok) {
+    const body = await instructionsRes.json().catch(() => null);
+    throw new EventbriteApiError(
+      `Failed to get media upload instructions: ${instructionsRes.status}`,
+      instructionsRes.status,
+      body
+    );
+  }
+
+  const instructions = (await instructionsRes.json()) as MediaUploadInstructions;
+  const {
+    upload_token,
+    upload_url,
+    upload_data = {},
+    file_parameter_name = "file",
+  } = instructions;
+
+  if (!upload_token || !upload_url) {
+    throw new EventbriteApiError(
+      "Media upload instructions missing upload_token or upload_url",
+      502,
+      instructions
+    );
+  }
+
+  // Step 2: multipart upload to the returned URL (often S3-style)
+  const form = new FormData();
+  for (const [key, value] of Object.entries(upload_data)) {
+    form.append(key, value);
+  }
+  // Node 18+ FormData accepts Blob; Buffer works via Blob in modern runtimes
+  const blob = new Blob([fileBuffer], { type: mimeType });
+  form.append(file_parameter_name, blob, filename);
+
+  const uploadRes = await fetch(upload_url, {
+    method: "POST",
+    body: form,
+    // Do not set Content-Type — boundary is set automatically
+  });
+
+  if (!uploadRes.ok) {
+    const text = await uploadRes.text().catch(() => "");
+    throw new EventbriteApiError(
+      `Media file upload failed: ${uploadRes.status} ${text.slice(0, 200)}`,
+      uploadRes.status,
+      text
+    );
+  }
+
+  // Step 3: notify Eventbrite with upload_token + 2:1 crop_mask
+  const crop_mask = options.cropMask ?? {
+    top_left: { x: 1, y: 1 },
+    width: 1280,
+    height: 640,
+  };
+
+  const notifyBody = {
+    upload_token,
+    crop_mask,
+  };
+
+  const image = await eventbriteFetch<EventbriteMediaImage>(`/media/upload/`, {
+    method: "POST",
+    body: notifyBody,
+  });
+
+  if (!image?.id) {
+    throw new EventbriteApiError(
+      "Media notify succeeded but no image id returned",
+      502,
+      image
+    );
+  }
+
+  return image;
+}
+
+/**
+ * Helper: parse a data URL (data:image/...;base64,...) into Buffer + mime.
+ */
+export function dataUrlToBuffer(dataUrl: string): {
+  buffer: Buffer;
+  mimeType: string;
+} {
+  const match = /^data:([^;]+);base64,(.+)$/i.exec(dataUrl);
+  if (!match) {
+    throw new Error("Invalid data URL for image");
+  }
+  const mimeType = match[1];
+  const buffer = Buffer.from(match[2], "base64");
+  return { buffer, mimeType };
 }
