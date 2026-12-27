@@ -1,5 +1,5 @@
 /**
- * POST /api/events  – Create a new event (local + Eventbrite draft + default ticket class)
+ * POST /api/events  – Create a new event (local + Eventbrite draft + default ticket class + optional logo)
  * GET  /api/events  – List local events
  */
 
@@ -35,7 +35,7 @@ const createSchema = z.object({
   capacity: z.number().int().positive().optional(),
   online_event: z.boolean().optional(),
   online_url: z.string().url().optional(),
-  imageData: z.string().optional(), // data URL for event image (local storage only for now)
+  imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
   venue: z
     .object({
       name: z.string().optional(),
@@ -112,6 +112,27 @@ export async function POST(req: NextRequest) {
         : joinLine;
     }
 
+    // Optional: upload image to Eventbrite first so we can set logo_id
+    let logoId: string | undefined;
+    let imageUrl: string | undefined;
+    let imageWarning: string | undefined;
+
+    if (data.imageData) {
+      try {
+        const { buffer, mimeType } = eventbrite.dataUrlToBuffer(data.imageData);
+        const media = await eventbrite.uploadEventLogo(buffer, { mimeType });
+        logoId = media.id;
+        imageUrl = media.url || media.original?.url;
+      } catch (imgErr) {
+        console.error("[POST /api/events] logo upload failed", imgErr);
+        imageWarning =
+          imgErr instanceof Error
+            ? `Image upload failed: ${imgErr.message}`
+            : "Image upload failed";
+        // Continue without logo; still store the data URL locally as fallback
+      }
+    }
+
     // 1. Create local record first (ticketClasses stored after EB success)
     const local = await createLocalEvent({
       title: data.title,
@@ -124,7 +145,10 @@ export async function POST(req: NextRequest) {
       venue: data.venue,
       online_event: data.online_event,
       online_url: data.online_url,
-      imageData: data.imageData,
+      // Prefer not to store large base64 once upload succeeds
+      imageData: logoId ? undefined : data.imageData,
+      imageId: logoId,
+      imageUrl,
       status: "draft",
     });
 
@@ -146,6 +170,7 @@ export async function POST(req: NextRequest) {
         listed: false,
         shareable: true,
         capacity: data.capacity,
+        logo_id: logoId,
       },
     };
 
@@ -198,6 +223,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const warning = [ticketWarning, imageWarning].filter(Boolean).join("; ") || undefined;
+
     return NextResponse.json(
       {
         event: updated,
@@ -209,7 +236,7 @@ export async function POST(req: NextRequest) {
         ticketClass: createdTicket
           ? { id: createdTicket.id, name: createdTicket.name }
           : null,
-        warning: ticketWarning,
+        warning,
       },
       { status: 201 }
     );
