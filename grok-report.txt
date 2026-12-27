@@ -17,40 +17,26 @@ Instructions for Grok:
 
 ### Open Items
 
-[2026-12-26] Complete Eventbrite Tax Settings before API publish works
-Status: Open – blocks publish from dashboard
-Category: Eventbrite account / per-event setup
-Description:
-Publish returns EVENT_TAX_SETTINGS_MISSING. Eventbrite requires per-event Tax Settings
-(Payments & Tax → Tax Settings) before publish. Public API does not document a reliable
-way to set this programmatically.
-
-Organizer facts (human-provided):
-- Arizona, US
-- Nonprofit: Yes
-- Tickets mostly free/donation
-
-Recommended Action:
-1. Open the draft event in Eventbrite (from eventbriteId / URL after create).
-2. Go to Payments & Tax → Tax Settings.
-3. Complete the questionnaire (AZ location, nonprofit yes as applicable), Save.
-4. Retry Publish from the admin dashboard.
-5. Optionally complete account-level Taxpayer Info (Finance → Settings) if prompted.
-Note: AZ nonprofit sales-tax exemption via Eventbrite may need extra documentation to
-tax-nonprofitorg@eventbrite.com for paid events; free/donation events are lower risk.
-
-Claude will improve the publish error message so the UI tells the user to complete Tax Settings.
-
 [2026-12-26] Test full Phase 2B flows (create, edit, cancel, delete, publish) on live
-Status: Open – code complete on main, needs human deploy + test; publish blocked until tax settings done
+Status: Open – code on main; tax org settings updated by human; re-test after next deploy
 Category: Testing & Deployment
 Description:
-Phase 2B feature-complete on main including ticket ensure, donation payload fix, status filter.
-Publish currently fails until Tax Settings completed on the Eventbrite event (see item above).
+Phase 2B feature-complete on main (ticket ensure, donation payload, status filter, tax error messaging improved by human commit).
+Human completed organizational taxpayer info at Eventbrite Finance Settings. Should help new events; human will verify after next deployment.
 
 Recommended Action:
-Merge main → live as needed, complete Tax Settings on a test draft, then re-test full flows on
+Merge main → live as needed, then re-test create / edit / publish / cancel / delete on
 https://events-manager--azur-bf829.us-east4.hosted.app/
+
+[2026-12-26] Complete Eventbrite Tax Settings before API publish works
+Status: Partially mitigated – org-level taxpayer info done; per-event Tax Settings may still be required on some drafts
+Category: Eventbrite account / per-event setup
+Description:
+Human updated taxpayer info via https://www.eventbrite.com/organizations/finance-settings/taxpayer-info.
+Publish may still require completing Tax Settings on individual draft events in the Eventbrite UI.
+
+Recommended Action:
+After deploy, try publish on a new draft. If EVENT_TAX_SETTINGS_MISSING persists, open that event in Eventbrite → Payments & Tax → Tax Settings, complete, then retry.
 
 --------------------------------------------------
 
@@ -68,6 +54,21 @@ Description:
 [2026-12-23] Phase 1 Architecture
 Status: Resolved
 Description: High-level architecture agreed; multi-phase plan in grok-plan.txt.
+
+### 2026-12-26 Daily Review (tax org settings + new UI requests)
+
+Human:
+- Updated organizational tax/taxpayer info in Eventbrite Finance Settings. Expect publish to work for new events after next deploy; will re-check.
+- Requested: (1) event image/thumbnail upload with validation (deny too small; warn on wrong ratio); (2) when start time is changed, auto-update end to preserve original duration (e.g. 90 min stays 90 min).
+
+Eventbrite image guidance used for Claude instructions:
+- Recommended ≥ 2160 × 1080 px, 2:1 ratio, JPEG/PNG, ≤ 10 MB.
+
+Claude progress log empty; prior tax-error / admin-auth assignment superseded by clearer human tax fix + new feature requests.
+
+Next for Claude:
+1. Preserve duration when start datetime changes on create + edit forms.
+2. Add event image upload field with client validation (size, min dimensions, ratio warning) and preview; wire to Eventbrite when possible.
 
 ### 2026-12-26 Daily Review (tax_settings publish gate)
 
