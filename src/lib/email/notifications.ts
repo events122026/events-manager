@@ -18,32 +18,40 @@ export interface NotificationContext {
   cancellationReason?: string;
 }
 
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, """);
+}
+
 function buildHtml(ctx: NotificationContext, attendeeName: string): string {
   const lines: string[] = [];
-  lines.push(`<p>Hi ${attendeeName || "there"},</p>`);
+  lines.push(`<p>Hi ${escapeHtml(attendeeName || "there")},</p>`);
 
   if (ctx.isCancellation) {
-    lines.push(`<p>The event <strong>${ctx.eventName}</strong> has been canceled.</p>`);
+    lines.push(`<p>The event <strong>${escapeHtml(ctx.eventName)}</strong> has been canceled.</p>`);
     if (ctx.cancellationReason) {
-      lines.push(`<p>Reason: ${ctx.cancellationReason}</p>`);
+      lines.push(`<p>Reason: ${escapeHtml(ctx.cancellationReason)}</p>`);
     }
     lines.push(`<p>If you purchased a ticket, refund instructions will follow Eventbrite's process or appear on your order page.</p>`);
   } else {
-    lines.push(`<p>The event <strong>${ctx.eventName}</strong> has been updated.</p>`);
+    lines.push(`<p>The event <strong>${escapeHtml(ctx.eventName)}</strong> has been updated.</p>`);
     if (ctx.oldStart && ctx.newStart && ctx.oldStart !== ctx.newStart) {
-      lines.push(`<p>Start time changed from <strong>${ctx.oldStart}</strong> to <strong>${ctx.newStart}</strong>.</p>`);
+      lines.push(`<p>Start time changed from <strong>${escapeHtml(ctx.oldStart)}</strong> to <strong>${escapeHtml(ctx.newStart)}</strong>.</p>`);
     }
     if (ctx.oldEnd && ctx.newEnd && ctx.oldEnd !== ctx.newEnd) {
-      lines.push(`<p>End time changed from <strong>${ctx.oldEnd}</strong> to <strong>${ctx.newEnd}</strong>.</p>`);
+      lines.push(`<p>End time changed from <strong>${escapeHtml(ctx.oldEnd)}</strong> to <strong>${escapeHtml(ctx.newEnd)}</strong>.</p>`);
     }
   }
 
   if (ctx.eventUrl) {
-    lines.push(`<p><a href="${ctx.eventUrl}">View the event on Eventbrite</a></p>`);
+    lines.push(`<p><a href="${escapeHtml(ctx.eventUrl)}">View the event on Eventbrite</a></p>`);
   }
 
   lines.push(`<p>Thank you.</p>`);
-  return lines.join("\n");
+  return `<!DOCTYPE html><html><body style="font-family:system-ui,sans-serif;line-height:1.5;color:#111">${lines.join("\n")}</body></html>`;
 }
 
 async function sendViaResend(
@@ -54,7 +62,9 @@ async function sendViaResend(
   const apiKey = config.resend.apiKey();
   if (!apiKey) return false;
 
-  const from = process.env.RESEND_FROM_EMAIL || "events@example.com";
+  const from =
+    process.env.RESEND_FROM_EMAIL ||
+    "Events Manager <onboarding@resend.dev>";
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
