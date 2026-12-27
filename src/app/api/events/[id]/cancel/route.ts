@@ -6,13 +6,17 @@ import { NextRequest, NextResponse } from "next/server";
 import * as eventbrite from "@/lib/eventbrite/service";
 import { getLocalEvent, updateLocalEvent } from "@/lib/firestore/events";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
+import { isAdminAuthorized } from "@/lib/auth";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   context: RouteContext
 ) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const { id } = await context.params;
 
   try {
