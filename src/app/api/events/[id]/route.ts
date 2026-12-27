@@ -1,5 +1,5 @@
 /**
- * PUT    /api/events/:id  – Update event (local + Eventbrite)
+ * PUT    /api/events/:id  – Update event (local + Eventbrite + optional logo upload)
  * DELETE /api/events/:id  – Cancel then delete (or mark deleted)
  * GET    /api/events/:id  – Get single local event
  */
@@ -14,6 +14,7 @@ import {
 } from "@/lib/firestore/events";
 import type { UpdateEventbriteEventPayload } from "@/lib/eventbrite/types";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
+import { isAdminAuthorized } from "@/lib/auth";
 
 const ticketClassSchema = z.object({
   name: z.string().min(1).optional(),
@@ -49,9 +50,12 @@ const updateSchema = z.object({
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: RouteContext
 ) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const { id } = await context.params;
   try {
     const event = await getLocalEvent(id);
@@ -69,6 +73,9 @@ export async function PUT(
   req: NextRequest,
   context: RouteContext
 ) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const { id } = await context.params;
 
   try {
@@ -219,9 +226,12 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: RouteContext
 ) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const { id } = await context.params;
 
   try {
