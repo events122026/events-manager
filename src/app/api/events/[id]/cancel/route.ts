@@ -7,6 +7,7 @@ import * as eventbrite from "@/lib/eventbrite/service";
 import { getLocalEvent, updateLocalEvent } from "@/lib/firestore/events";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
 import { isAdminAuthorized } from "@/lib/auth";
+import { notifyAttendees } from "@/lib/email/notifications";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -45,6 +46,30 @@ export async function POST(
       status: "canceled",
       lastSyncedAt: new Date().toISOString(),
     });
+
+    // Soft-fail attendee notifications
+    if (local.eventbriteId) {
+      try {
+        const attendees = await eventbrite.getAttendees(local.eventbriteId, {
+          pageSize: 100,
+        });
+        let eventUrl: string | undefined;
+        try {
+          const eb = await eventbrite.getEvent(local.eventbriteId);
+          eventUrl = eb.url;
+        } catch {
+          // ignore — link is optional
+        }
+        await notifyAttendees(attendees, {
+          eventName: local.title,
+          eventUrl,
+          isCancellation: true,
+          cancellationReason: "Canceled via dashboard",
+        });
+      } catch (notifyErr) {
+        console.warn(`[POST /api/events/${id}/cancel] attendee notify failed`, notifyErr);
+      }
+    }
 
     return NextResponse.json({
       event: updated,
