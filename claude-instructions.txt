@@ -1,48 +1,46 @@
-Improve Publish Error for EVENT_TAX_SETTINGS_MISSING + continue simple admin auth
+UI polish: preserve event duration when start changes + Eventbrite image upload field
 ====================================================================================
 
-Context (human testing):
-Publish fails with Eventbrite 400:
-  event.tax_settings → EVENT_TAX_SETTINGS_MISSING
+Human updates:
+- Tax info completed at organizational Finance Settings (taxpayer-info). Should unblock publish for new events after next deploy; human will re-test.
+- Requested two features below.
 
-This is NOT a missing field on create-event. Eventbrite requires per-event Tax Settings
-to be completed (UI: Payments & Tax → Tax Settings) before publish, especially for US
-organizers / online events. There is no well-documented public API to set tax_settings.
+## Task 1 (priority): Auto-adjust end time when start changes (preserve duration)
 
-Organizer profile (for messaging/docs only — do not invent API tax payloads):
-- Location: Arizona, US
-- Nonprofit: Yes
-- Primary ticket types: free / donation
+On create and edit forms (src/app/events/new/page.tsx and src/app/events/[id]/page.tsx):
 
-Create-event required fields remain: name.html, start (timezone+utc), end (timezone+utc),
-currency. Ticket class before publish is already handled. Tax settings are the remaining gate.
+- When the user changes the start datetime, automatically update the end datetime so the original duration is preserved.
+- Example: start 9:00, end 10:30 (90 min) → user sets start to 11:30 → end becomes 13:00.
+- Compute duration from the current start/end values (in minutes or ms) at the moment start changes, then set end = newStart + duration.
+- Do this only when the user edits start (not when end is edited independently).
+- Keep timezone handling consistent with existing form logic.
 
-## Task A (priority): Better publish error for tax settings
+## Task 2: Event image / thumbnail upload field
 
-In POST /api/events/:id/publish (and the EventbriteApiError handler path):
+Eventbrite event image requirements (official Help + common guidance):
+- Recommended size: at least 2160 × 1080 px
+- Aspect ratio: 2:1 (twice as wide as tall)
+- Formats: JPEG or PNG
+- Max file size: 10 MB
+- Eventbrite crops non-2:1 images around a focus point and also derives a square search thumbnail from the focus area.
 
-1. When Eventbrite returns ARGUMENTS_ERROR / EVENT_TAX_SETTINGS_MISSING (or message contains
-   tax_settings / EVENT_TAX_SETTINGS_MISSING), return a clear 400 JSON response, e.g.:
-   {
-     "error": "Eventbrite tax settings required",
-     "message": "Complete Tax Settings in Eventbrite before publishing: https://www.eventbrite.com/organizations/finance-settings/taxpayer-info",
-     "code": "EVENT_TAX_SETTINGS_MISSING",
-     "eventbriteId": "..."
-   }
-2. Do not invent or POST undocumented tax_settings payloads.
-3. Keep existing ticket-class ensure logic.
+Implement on create form first (and edit if straightforward):
 
-## Task B (while waiting): Simple admin auth (previous assignment)
-
-If Task A is done and time remains, continue:
-- ADMIN_PASSWORD or ADMIN_API_KEY env var
-- Protect API routes under src/app/api/events/* (Bearer or custom header, 401 if missing)
-- Minimal frontend password gate (localStorage/cookie) on list/create/edit pages
-- Brief env documentation
+1. File input for event image (accept image/jpeg, image/png).
+2. Client-side validation:
+   - Reject if file > 10 MB.
+   - Reject if dimensions are too small: minimum width 1080 px AND height 540 px (or stricter: require at least 2160×1080 if you prefer hard reject of soft images).
+   - If aspect ratio is not approximately 2:1 (e.g. width/height outside 1.8–2.2), show a **warning** (do not hard-block) explaining Eventbrite will crop and recommending 2160×1080 / 2:1.
+3. Show preview of the selected image and the measured dimensions + ratio.
+4. Wire upload to Eventbrite if the API path is already available (logo / image upload endpoints); otherwise store locally / base64 for now and document the gap, or upload via Eventbrite media API if present in the existing service layer. Prefer real Eventbrite attachment when possible without inventing undocumented endpoints.
+5. Keep UX simple: one primary event image field.
 
 ## Out of scope
-- Phase 2C (webhooks, HubSpot)
-- Undocumented tax_settings API experiments
+- Full Phase 2C (webhooks, HubSpot)
+- Complex multi-image carousel
 - Deploying or touching the live branch
+- Inventing tax_settings API payloads
+
+Also: if simple admin auth is still incomplete from prior assignment and fits cleanly, finish it; otherwise prioritize the two tasks above.
 
 Update claude-progress.txt when done.
