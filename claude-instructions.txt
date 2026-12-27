@@ -1,31 +1,31 @@
-Phase 2D – Attendee Notification on Change/Cancel
-================================================
+Phase 3 – Testing & Hardening (start with email polish + frontend login)
+====================================================================
 
 Prior work:
 - Phase 2B complete (CRUD, filters, image upload, admin auth)
-- Phase 2C complete on main (PR #9): POST /api/webhooks/eventbrite processes order.* / attendee.* by fetching full resource and upserting HubSpot Contact (search-by-email). Signature verification gap documented.
+- Phase 2C complete (PR #9): webhook endpoint + HubSpot contact upsert. Signature verification gap documented.
+- Phase 2D complete (PR #14): attendee notifications on schedule change / cancel / delete via Resend (or console fallback). Soft-fail. See src/lib/email/notifications.ts.
 
-## Task: Implement attendee notification emails
+## Immediate tasks (small, focused)
 
-When an event is updated (especially date/time change) or canceled/deleted via the dashboard:
+1. **Fix HTML escaping in notifications.ts**
+   - The current `escapeHtml` function is a no-op (replaces & with & etc.). Correct it to properly encode `&` → `&`, `<` → `<`, `>` → `>`, `"` → `"`.
+   - Verify the email HTML is safe and renders correctly.
 
-1. Fetch current attendees from Eventbrite API (use existing getAttendees / getOrders helpers).
-2. For each attendee, send a transactional email notifying them of the change.
-3. Include in the email:
-   - Original event name
-   - Old date/time and new date/time (if rescheduled)
-   - Cancellation reason if applicable
-   - Link to the updated Eventbrite page or refund instructions
-4. Log the emails sent (console or simple local record).
+2. **Add a simple frontend login page**
+   - Create a basic `/login` page (or modal) that posts the admin secret to `POST /api/auth/login` and sets the cookie.
+   - After successful login, redirect to the events list.
+   - Optionally protect the main dashboard pages client-side (redirect to login if not authenticated) while keeping the API gates as the real protection.
+   - Keep it lightweight — no full OAuth, just the existing cookie flow.
 
-Use Resend (preferred; add RESEND_API_KEY if missing) or fall back to a simple HTML string if no key. Provide the email template as a React component or plain HTML string.
+3. **Basic end-to-end test script (optional / if time)**
+   - A simple Node/TS script (or documented curl sequence) that creates a draft → updates start time → cancels, asserting the local status changes and that notification calls are attempted (mock or log check).
+   - Place it in `scripts/` or note it in README. Do not require real credentials to run the local parts.
 
-Keep the implementation focused and production-aware (error handling, rate limits, soft-fail so dashboard action succeeds even if email fails).
-
-## Out of scope
-- Full webhook signature verification
-- Deal creation or local storage of HubSpot IDs (already noted)
+## Out of scope for this pass
+- Full webhook signature verification (still gap; document if you improve it)
+- Retry logic / monitoring (can be next)
 - Deploying to live or merging to live branch
-- Multi-image or further auth polish
+- Multi-image galleries or further auth polish beyond the login page
 
 When done, open a PR from 'claude' to 'main' with a clear summary of completed work, files changed, decisions, and any blockers/questions in the PR body.
