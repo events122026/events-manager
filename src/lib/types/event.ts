@@ -26,7 +26,12 @@ export interface LocalEvent {
   currency?: string;
   online_event?: boolean;
   online_url?: string;
-  imageData?: string; // data URL (base64) of event image; Eventbrite upload not yet wired
+  /** Legacy data URL; prefer imageId / imageUrl after successful Eventbrite upload. */
+  imageData?: string;
+  /** Eventbrite media image id (logo_id). */
+  imageId?: string;
+  /** Eventbrite image URL (after upload). */
+  imageUrl?: string;
   // Ticket classes are stored as a simple array for now
   ticketClasses?: Array<{
     name: string;
