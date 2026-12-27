@@ -1,46 +1,35 @@
-UI polish: preserve event duration when start changes + Eventbrite image upload field
-====================================================================================
+Wire Eventbrite media upload for event images + simple admin auth
+================================================================
 
-Human updates:
-- Tax info completed at organizational Finance Settings (taxpayer-info). Should unblock publish for new events after next deploy; human will re-test.
-- Requested two features below.
+Prior work (Phase 2B):
+- Duration preserve on start change: done on create + edit.
+- Image field: client validation + preview + local data URL storage in Firestore done. Gap: no real Eventbrite attachment.
 
-## Task 1 (priority): Auto-adjust end time when start changes (preserve duration)
+## Task 1 (priority): Eventbrite image/logo upload
 
-On create and edit forms (src/app/events/new/page.tsx and src/app/events/[id]/page.tsx):
+Official Eventbrite media upload (https://www.eventbrite.com/platform/docs/image-upload):
+1. GET /v3/media/upload/?type=image-event-logo (with OAuth) → upload instructions + upload_token.
+2. POST the file to the returned upload_url (multipart, using upload_data fields).
+3. POST /v3/media/upload/ with upload_token (+ crop_mask for 2:1) → returns image id.
+4. Attach the returned logo id when creating/updating the event (logo_id or equivalent field in the event payload).
 
-- When the user changes the start datetime, automatically update the end datetime so the original duration is preserved.
-- Example: start 9:00, end 10:30 (90 min) → user sets start to 11:30 → end becomes 13:00.
-- Compute duration from the current start/end values (in minutes or ms) at the moment start changes, then set end = newStart + duration.
-- Do this only when the user edits start (not when end is edited independently).
-- Keep timezone handling consistent with existing form logic.
+Implement in the existing Eventbrite service layer:
+- Add a media upload helper that takes a File/Buffer and returns the Eventbrite image id.
+- On create and update (and publish if needed), if an image is present, upload it and set the logo_id on the Eventbrite event instead of (or in addition to) storing only a local data URL.
+- Keep the existing client-side validation, preview, and min-size / ratio-warning UX.
+- Prefer not to store large base64 in Firestore once the Eventbrite upload succeeds; store the Eventbrite image id / URL instead.
+- Document any remaining gaps (e.g. crop focus point, structured content images).
 
-## Task 2: Event image / thumbnail upload field
+Do not invent undocumented endpoints. Stick to the published media/upload flow.
 
-Eventbrite event image requirements (official Help + common guidance):
-- Recommended size: at least 2160 × 1080 px
-- Aspect ratio: 2:1 (twice as wide as tall)
-- Formats: JPEG or PNG
-- Max file size: 10 MB
-- Eventbrite crops non-2:1 images around a focus point and also derives a square search thumbnail from the focus area.
+## Task 2: Simple admin auth (if time remains)
 
-Implement on create form first (and edit if straightforward):
-
-1. File input for event image (accept image/jpeg, image/png).
-2. Client-side validation:
-   - Reject if file > 10 MB.
-   - Reject if dimensions are too small: minimum width 1080 px AND height 540 px (or stricter: require at least 2160×1080 if you prefer hard reject of soft images).
-   - If aspect ratio is not approximately 2:1 (e.g. width/height outside 1.8–2.2), show a **warning** (do not hard-block) explaining Eventbrite will crop and recommending 2160×1080 / 2:1.
-3. Show preview of the selected image and the measured dimensions + ratio.
-4. Wire upload to Eventbrite if the API path is already available (logo / image upload endpoints); otherwise store locally / base64 for now and document the gap, or upload via Eventbrite media API if present in the existing service layer. Prefer real Eventbrite attachment when possible without inventing undocumented endpoints.
-5. Keep UX simple: one primary event image field.
+Add a minimal auth gate for the dashboard (e.g. environment variable API key / shared secret checked on API routes, or a simple password form that sets a cookie). Protect the event list/create/edit pages and API routes. Keep it lightweight — no full OAuth yet.
 
 ## Out of scope
-- Full Phase 2C (webhooks, HubSpot)
-- Complex multi-image carousel
-- Deploying or touching the live branch
-- Inventing tax_settings API payloads
-
-Also: if simple admin auth is still incomplete from prior assignment and fits cleanly, finish it; otherwise prioritize the two tasks above.
+- Full Phase 2C (webhooks + HubSpot sync)
+- Multi-image galleries
+- Deploying or merging to the live branch
+- Tax settings payloads
 
 Update claude-progress.txt when done.
