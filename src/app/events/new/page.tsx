@@ -206,7 +206,7 @@ export default function NewEventPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || data.message || 'Failed to create event');
 
-      const warning = data.warning ? ` (ticket warning: ${data.warning})` : '';
+      const warning = data.warning ? ` (warning: ${data.warning})` : '';
       setSuccess(`Event created! Local ID: ${data.event.id}${warning}`);
       setTimeout(() => router.push(`/events/${data.event.id}`), 1500);
     } catch (err: unknown) {
@@ -355,7 +355,7 @@ export default function NewEventPage() {
             </div>
           )}
           <p className="text-xs text-gray-400 mt-1">
-            Image is stored locally for now. Eventbrite media upload is not yet wired in the service layer.
+            Image is uploaded to Eventbrite as the event logo (2:1 crop). Large base64 is not stored after success.
           </p>
         </div>
 

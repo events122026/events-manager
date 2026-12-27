@@ -8,6 +8,7 @@ import * as eventbrite from "@/lib/eventbrite/service";
 import { getLocalEvent, updateLocalEvent } from "@/lib/firestore/events";
 import type { CreateTicketClassPayload } from "@/lib/eventbrite/types";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
+import { isAdminAuthorized } from "@/lib/auth";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -39,9 +40,12 @@ function buildTicketPayload(tc: {
 }
 
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   context: RouteContext
 ) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const { id } = await context.params;
 
   try {

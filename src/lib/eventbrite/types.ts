@@ -23,6 +23,12 @@ export interface EventbriteEvent {
   category_id?: string | null;
   subcategory_id?: string | null;
   format_id?: string | null;
+  logo_id?: string | null;
+  logo?: {
+    id?: string;
+    url?: string;
+    original?: { url?: string; width?: number; height?: number };
+  } | null;
 }
 
 export interface CreateEventbriteEventPayload {
@@ -38,6 +44,7 @@ export interface CreateEventbriteEventPayload {
     invite_only?: boolean;
     capacity?: number;
     venue_id?: string;
+    logo_id?: string;
   };
 }
 
@@ -52,6 +59,7 @@ export interface UpdateEventbriteEventPayload {
     listed: boolean;
     capacity: number;
     venue_id: string | null;
+    logo_id: string;
   }>;
 }
 
@@ -112,6 +120,32 @@ export interface EventbritePaginatedResponse<T> {
     has_more_items: boolean;
   };
   [key: string]: T[] | EventbritePaginatedResponse<T>["pagination"];
+}
+
+/** Response from GET /v3/media/upload/?type=image-event-logo */
+export interface MediaUploadInstructions {
+  upload_token: string;
+  upload_url: string;
+  upload_method?: string;
+  file_parameter_name?: string;
+  upload_data?: Record<string, string>;
+}
+
+/** Response after notifying API of completed upload */
+export interface EventbriteMediaImage {
+  id: string;
+  url?: string;
+  original?: {
+    url?: string;
+    width?: number;
+    height?: number;
+  };
+  crop_mask?: {
+    top_left?: { x: number; y: number };
+    width?: number;
+    height?: number;
+  };
+  aspect_ratio?: string;
 }
 
 export class EventbriteApiError extends Error {

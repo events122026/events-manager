@@ -1,5 +1,5 @@
 /**
- * POST /api/events  – Create a new event (local + Eventbrite draft + default ticket class)
+ * POST /api/events  – Create a new event (local + Eventbrite draft + default ticket class + logo upload)
  * GET  /api/events  – List local events
  */
 
@@ -17,6 +17,7 @@ import type {
   CreateTicketClassPayload,
 } from "@/lib/eventbrite/types";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
+import { isAdminAuthorized } from "@/lib/auth";
 
 const ticketClassSchema = z.object({
   name: z.string().min(1).default("General Admission"),
@@ -35,7 +36,7 @@ const createSchema = z.object({
   capacity: z.number().int().positive().optional(),
   online_event: z.boolean().optional(),
   online_url: z.string().url().optional(),
-  imageData: z.string().optional(), // data URL for event image (local storage only for now)
+  imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
   venue: z
     .object({
       name: z.string().optional(),
@@ -76,7 +77,10 @@ function buildTicketPayload(tcInput: {
   return { ticket_class };
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const events = await listLocalEvents();
     return NextResponse.json({ events });
@@ -90,6 +94,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const body = await req.json();
     const parsed = createSchema.safeParse(body);
@@ -112,7 +119,31 @@ export async function POST(req: NextRequest) {
         : joinLine;
     }
 
-    // 1. Create local record first (ticketClasses stored after EB success)
+    // Upload image to Eventbrite media if provided (before creating the event)
+    let logoId: string | undefined;
+    let imageUrl: string | undefined;
+    let imageUploadWarning: string | undefined;
+
+    if (data.imageData) {
+      try {
+        const { buffer, mimeType } = eventbrite.dataUrlToBuffer(data.imageData);
+        const media = await eventbrite.uploadEventLogo(buffer, {
+          mimeType,
+          filename: mimeType.includes("png") ? "event-logo.png" : "event-logo.jpg",
+        });
+        logoId = media.id;
+        imageUrl = media.url || media.original?.url;
+      } catch (imgErr) {
+        console.error("[POST /api/events] image upload failed", imgErr);
+        imageUploadWarning =
+          imgErr instanceof Error
+            ? imgErr.message
+            : "Failed to upload image to Eventbrite";
+        // Continue without logo — event can still be created
+      }
+    }
+
+    // 1. Create local record (store Eventbrite image id/url, not large base64)
     const local = await createLocalEvent({
       title: data.title,
       description: descriptionHtml || undefined,
@@ -124,11 +155,14 @@ export async function POST(req: NextRequest) {
       venue: data.venue,
       online_event: data.online_event,
       online_url: data.online_url,
-      imageData: data.imageData,
+      eventbriteImageId: logoId,
+      imageUrl,
+      // Only keep a short reference; avoid persisting full data URL after success
+      imageData: logoId ? undefined : data.imageData,
       status: "draft",
     });
 
-    // 2. Create draft on Eventbrite
+    // 2. Create draft on Eventbrite (with logo_id when available)
     const ebPayload: CreateEventbriteEventPayload = {
       event: {
         name: { html: data.title },
@@ -146,6 +180,7 @@ export async function POST(req: NextRequest) {
         listed: false,
         shareable: true,
         capacity: data.capacity,
+        ...(logoId ? { logo_id: logoId } : {}),
       },
     };
 
@@ -198,6 +233,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const warnings = [ticketWarning, imageUploadWarning].filter(Boolean);
+
     return NextResponse.json(
       {
         event: updated,
@@ -205,11 +242,12 @@ export async function POST(req: NextRequest) {
           id: ebEvent.id,
           url: ebEvent.url,
           status: ebEvent.status,
+          logo_id: logoId ?? null,
         },
         ticketClass: createdTicket
           ? { id: createdTicket.id, name: createdTicket.name }
           : null,
-        warning: ticketWarning,
+        warning: warnings.length ? warnings.join("; ") : undefined,
       },
       { status: 201 }
     );
