@@ -32,6 +32,7 @@ const updateSchema = z.object({
   capacity: z.number().int().positive().nullable().optional(),
   online_event: z.boolean().optional(),
   online_url: z.string().url().optional().or(z.literal("")),
+  imageData: z.string().optional(), // data URL for event image (local storage only for now)
   venue: z
     .object({
       name: z.string().optional(),
@@ -98,6 +99,7 @@ export async function PUT(
       capacity: data.capacity ?? undefined,
       online_event: data.online_event,
       online_url: data.online_url || undefined,
+      imageData: data.imageData,
       venue: data.venue,
       lastSyncedAt: new Date().toISOString(),
     };
