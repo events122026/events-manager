@@ -1,31 +1,31 @@
-Phase 2D – Attendee Notification on Change/Cancel
-================================================
+Phase 3 – Testing & Hardening (plus immediate bugfix)
+=====================================================
 
 Prior work:
 - Phase 2B complete (CRUD, filters, image upload, admin auth)
-- Phase 2C complete on main (PR #9): POST /api/webhooks/eventbrite processes order.* / attendee.* by fetching full resource and upserting HubSpot Contact (search-by-email). Signature verification gap documented.
+- Phase 2C complete (webhooks + HubSpot contact sync; signature verification still a gap)
+- Phase 2D complete (PR #14): attendee emails on schedule change / cancel / delete via Resend or console fallback, soft-fail
 
-## Task: Implement attendee notification emails
+## Immediate bugfix (do this first)
 
-When an event is updated (especially date/time change) or canceled/deleted via the dashboard:
+Fix the broken `escapeHtml` in `src/lib/email/notifications.ts`. Current implementation is a no-op (replaces `&` with `&` etc.). Encode properly to `&amp;`, `&lt;`, `&gt;`, `&quot;` so event names / times cannot break HTML or inject markup. Also ensure the event URL is safely placed in the `href`.
 
-1. Fetch current attendees from Eventbrite API (use existing getAttendees / getOrders helpers).
-2. For each attendee, send a transactional email notifying them of the change.
-3. Include in the email:
-   - Original event name
-   - Old date/time and new date/time (if rescheduled)
-   - Cancellation reason if applicable
-   - Link to the updated Eventbrite page or refund instructions
-4. Log the emails sent (console or simple local record).
+Preserve soft-fail behavior. See related Issue for details.
 
-Use Resend (preferred; add RESEND_API_KEY if missing) or fall back to a simple HTML string if no key. Provide the email template as a React component or plain HTML string.
+## Then: Phase 3 focused hardening
 
-Keep the implementation focused and production-aware (error handling, rate limits, soft-fail so dashboard action succeeds even if email fails).
+Pick the highest-value small items (do not try to finish everything):
+
+1. Improve webhook signature verification gap for Eventbrite (document what is possible; add optional shared-secret or IP check if feasible, or clear TODO with logging).
+2. Add basic retry / backoff for failed HubSpot upserts and email sends (simple, not a full queue).
+3. Strengthen input validation on event create/edit (zod already used; tighten date ordering, required fields, ticket class defaults).
+4. Add a simple end-to-end test script or README section that outlines create → publish → update → cancel flow (or a minimal Vitest / script that mocks the APIs).
+
+Keep each change small and production-aware. Do not expand into multi-image, full OAuth, or live-branch deploy.
 
 ## Out of scope
-- Full webhook signature verification
-- Deal creation or local storage of HubSpot IDs (already noted)
-- Deploying to live or merging to live branch
-- Multi-image or further auth polish
+- Merging to live or deploying
+- Setting real secrets / registering webhooks (human)
+- Deal creation or local HubSpot ID storage
 
 When done, open a PR from 'claude' to 'main' with a clear summary of completed work, files changed, decisions, and any blockers/questions in the PR body.
