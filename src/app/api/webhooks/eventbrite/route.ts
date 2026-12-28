@@ -6,8 +6,10 @@
  * On relevant events: fetch full resource, then upsert HubSpot Contact.
  *
  * Signature verification: Eventbrite public docs do not clearly document a
- * webhook signature header or algorithm. Gap noted; endpoint is open for now.
- * In production, consider IP allowlisting or a shared secret query param.
+ * webhook signature header or algorithm. Optional shared secret is supported
+ * via query param `?secret=...` or header `X-Webhook-Secret` when
+ * EVENTBRITE_WEBHOOK_SECRET is set. Otherwise the endpoint remains open
+ * (with a logged warning). IP allowlisting is recommended in production.
  *
  * Docs: https://www.eventbrite.com/platform/docs/webhooks
  */
@@ -15,6 +17,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eventbriteFetch } from "@/lib/eventbrite/client";
 import * as hubspot from "@/lib/hubspot/service";
+import { config } from "@/lib/config";
 import type {
   EventbriteOrder,
   EventbriteAttendee,
@@ -33,6 +36,26 @@ interface WebhookPayload {
 
 export async function POST(req: NextRequest) {
   try {
+    // Optional shared-secret verification
+    const expectedSecret = config.eventbrite.webhookSecret();
+    if (expectedSecret) {
+      const url = new URL(req.url);
+      const querySecret = url.searchParams.get("secret");
+      const headerSecret = req.headers.get("x-webhook-secret");
+      const provided = querySecret || headerSecret;
+      if (provided !== expectedSecret) {
+        console.warn("[webhook/eventbrite] rejected — invalid or missing shared secret");
+        return NextResponse.json(
+          { ok: false, error: "Unauthorized" },
+          { status: 401 }
+        );
+      }
+    } else {
+      console.warn(
+        "[webhook/eventbrite] EVENTBRITE_WEBHOOK_SECRET not set — endpoint is open. Set the secret and pass it as ?secret= or X-Webhook-Secret header."
+      );
+    }
+
     const payload = (await req.json()) as WebhookPayload;
     const action = payload.config?.action || "unknown";
     const apiUrl = payload.api_url;
