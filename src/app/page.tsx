@@ -19,9 +19,15 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/events');
+      const res = await fetch('/api/events', { credentials: 'include' });
       const data = await res.json();
-      if (data.error) throw new Error(data.error);
+      if (!res.ok || data.error) {
+        const msg = data.error || 'Failed to load events';
+        if (res.status === 401 || msg.toLowerCase().includes('unauthorized')) {
+          throw new Error('Unauthorized — please log in');
+        }
+        throw new Error(msg);
+      }
       setEvents(data.events || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load events');
@@ -34,9 +40,17 @@ export default function Home() {
     loadEvents();
   }, []);
 
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      window.location.href = '/login';
+    } catch {
+      // ignore
+    }
+  };
+
   const filteredEvents = useMemo(() => {
     if (statusFilter === 'all') {
-      // Exclude soft-deleted records from the default "all" view
       return events.filter((e) => e.status !== 'deleted');
     }
     return events.filter((e) => e.status === statusFilter);
@@ -49,7 +63,7 @@ export default function Home() {
     try {
       const url = action === 'cancel' ? `/api/events/${id}/cancel` : `/api/events/${id}`;
       const method = action === 'cancel' ? 'POST' : 'DELETE';
-      const res = await fetch(url, { method });
+      const res = await fetch(url, { method, credentials: 'include' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || data.message || `${action} failed`);
       setMessage(data.message || `Event ${action}ed successfully`);
@@ -66,16 +80,35 @@ export default function Home() {
     <div className="max-w-6xl mx-auto p-4 sm:p-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <h1 className="text-3xl font-bold">Events</h1>
-        <Link
-          href="/events/new"
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap"
-        >
-          Create New Event
-        </Link>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleLogout}
+            className="text-sm text-gray-600 hover:text-gray-900 underline"
+          >
+            Log out
+          </button>
+          <Link
+            href="/events/new"
+            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap"
+          >
+            Create New Event
+          </Link>
+        </div>
       </div>
 
       {loading && <p>Loading events...</p>}
-      {error && <p className="text-red-600 mb-4 p-3 bg-red-50 rounded">Error: {error}</p>}
+      {error && (
+        <div className="text-red-600 mb-4 p-3 bg-red-50 rounded">
+          <p>Error: {error}</p>
+          {error.toLowerCase().includes('unauthorized') && (
+            <p className="mt-2">
+              <Link href="/login" className="text-blue-600 hover:underline font-medium">
+                Go to login
+              </Link>
+            </p>
+          )}
+        </div>
+      )}
       {message && <p className="text-green-600 mb-4 p-3 bg-green-50 rounded">{message}</p>}
       {!loading && !error && events.filter((e) => e.status !== 'deleted').length === 0 && (
         <p>No events yet. Create one to get started.</p>
