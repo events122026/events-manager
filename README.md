@@ -81,3 +81,37 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - More comprehensive automated e2e tests
 
 No functional code changes were required for this documentation update.
+
+### Deployment & Secrets Checklist
+
+Documentation-only checklist for going live (Phase 4 start; see `grok-plan.txt` and `scripts/e2e-outline.md`). Never commit real secrets.
+
+**Required environment variables** (see `.env.example`):
+- `EVENTBRITE_PRIVATE_TOKEN` — Eventbrite private API token
+- `EVENTBRITE_ORGANIZATION_ID` — Organization ID (or `ORGANIZATION_ID` in some plan notes)
+- `HUBSPOT_ACCESS_TOKEN` — HubSpot private app token
+- `ADMIN_API_SECRET` — Long random string protecting admin API routes / cookie auth
+- Optional: `RESEND_API_KEY` (and `RESEND_FROM_EMAIL`), `EVENTBRITE_WEBHOOK_SECRET`
+- Firebase config (project ID, etc.) via Firebase App Hosting or local emulator / `.env.local`
+
+**How to set them:**
+- Local: copy `.env.example` → `.env.local` and fill values. Never commit `.env.local`.
+- Production: set in Firebase App Hosting secrets / environment variables (or equivalent hosting platform). Prefer secret manager over plain env where available.
+
+**Eventbrite webhook registration:**
+- In Eventbrite UI (or via API `POST /v3/organizations/{org_id}/webhooks/`), register the endpoint `https://<your-domain>/api/webhooks/eventbrite`.
+- Include the optional shared secret as query param `?secret=...` or ensure the `X-Webhook-Secret` header is sent (see webhook section above).
+
+**Recommended steps before going live:**
+1. Merge `main` → `live` (human).
+2. Complete per-event Tax Settings in the Eventbrite UI for every event (no reliable public API; publish will otherwise fail with `EVENT_TAX_SETTINGS_MISSING`).
+3. Verify HubSpot custom properties exist (`eventbrite_event_id`, etc.).
+4. Test the full flow using `scripts/e2e-outline.md` (create → publish → update → cancel).
+5. Confirm webhook delivery and HubSpot sync in a staging or production-like environment.
+
+**Known limitations:**
+- Tax Settings must be completed in the Eventbrite UI (per event).
+- Webhook signature verification is shared-secret only (no official HMAC documented by Eventbrite).
+- Some Eventbrite fields (tags, certain online settings) may still require dashboard follow-up after API create/update.
+
+See also the existing webhook and Phase 3 notes above.
