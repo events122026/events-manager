@@ -6,6 +6,7 @@
 
 import { config } from "@/lib/config";
 import type { EventbriteAttendee } from "@/lib/eventbrite/types";
+import { withRetry } from "@/lib/retry";
 
 export interface NotificationContext {
   eventName: string;
@@ -68,26 +69,32 @@ async function sendViaResend(
     "Events Manager <onboarding@resend.dev>";
 
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject,
-        html,
-      }),
-    });
+    return await withRetry(async () => {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [to],
+          subject,
+          html,
+        }),
+      });
 
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      console.warn(`[email] Resend failed for ${to}: ${res.status} ${text.slice(0, 200)}`);
-      return false;
-    }
-    return true;
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        console.warn(`[email] Resend failed for ${to}: ${res.status} ${text.slice(0, 200)}`);
+        // Throw to allow retry on 5xx/429; return false on client errors
+        if (res.status >= 500 || res.status === 429) {
+          throw new Error(`Resend ${res.status}`);
+        }
+        return false;
+      }
+      return true;
+    }, { maxAttempts: 2 });
   } catch (err) {
     console.warn(`[email] Resend error for ${to}`, err);
     return false;
