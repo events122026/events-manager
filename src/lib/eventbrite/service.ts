@@ -232,8 +232,10 @@ export async function uploadEventLogo(
   for (const [key, value] of Object.entries(upload_data)) {
     form.append(key, value);
   }
-  // Node 18+ FormData accepts Blob; Buffer works via Blob in modern runtimes
-  const blob = new Blob([fileBuffer], { type: mimeType });
+  // Node 18+ FormData accepts Blob. Convert to Uint8Array to satisfy strict
+  // BlobPart typing (Buffer's ArrayBufferLike vs ArrayBuffer incompatibility in TS 5+).
+  const uint8 = new Uint8Array(fileBuffer);
+  const blob = new Blob([uint8], { type: mimeType });
   form.append(file_parameter_name, blob, filename);
 
   const uploadRes = await fetch(upload_url, {

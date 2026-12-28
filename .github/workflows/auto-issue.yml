@@ -1,0 +1,42 @@
+name: Auto-Create Issues from Task Files
+
+on:
+  push:
+    paths:
+      - '.github/tasks/human-task.json'
+      - '.github/tasks/claude-task.json'
+
+jobs:
+  create-issue:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Create Issue for Modified Task Files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD)
+
+          for FILE in ".github/tasks/claude-task.json" ".github/tasks/human-task.json"; do
+            if echo "$CHANGED_FILES" | grep -q "^${FILE}$" && [ -f "$FILE" ]; then
+              TITLE=$(jq -r '.title // empty' "$FILE")
+              BODY=$(jq -r '.body // empty' "$FILE")
+              LABELS=$(jq -r '(.labels // []) | join(",")' "$FILE")
+
+              if [ -n "$TITLE" ]; then
+                echo "Creating issue from $FILE: $TITLE"
+                if [ -n "$LABELS" ]; then
+                  gh issue create --title "$TITLE" --body "$BODY" --label "$LABELS"
+                else
+                  gh issue create --title "$TITLE" --body "$BODY"
+                fi
+              fi
+            fi
+          done
