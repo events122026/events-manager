@@ -26,29 +26,37 @@ const ticketClassSchema = z.object({
   price_cents: z.number().int().nonnegative().optional(),
 });
 
-const createSchema = z.object({
-  title: z.string().min(1).max(250),
-  description: z.string().optional(),
-  start: z.string().datetime({ offset: true }),
-  end: z.string().datetime({ offset: true }),
-  timezone: z.string().default("America/Phoenix"),
-  currency: z.string().length(3).default("USD"),
-  capacity: z.number().int().positive().optional(),
-  online_event: z.boolean().optional(),
-  online_url: z.string().url().optional(),
-  imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
-  venue: z
-    .object({
-      name: z.string().optional(),
-      address: z.string().optional(),
-      city: z.string().optional(),
-      region: z.string().optional(),
-      postalCode: z.string().optional(),
-      country: z.string().optional(),
-    })
-    .optional(),
-  ticketClass: ticketClassSchema.optional(),
-});
+const createSchema = z
+  .object({
+    title: z.string().min(1).max(250),
+    description: z.string().optional(),
+    start: z.string().datetime({ offset: true }),
+    end: z.string().datetime({ offset: true }),
+    timezone: z.string().default("America/Phoenix"),
+    currency: z.string().length(3).default("USD"),
+    capacity: z.number().int().positive().optional(),
+    online_event: z.boolean().optional(),
+    online_url: z.string().url().optional(),
+    imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
+    venue: z
+      .object({
+        name: z.string().optional(),
+        address: z.string().optional(),
+        city: z.string().optional(),
+        region: z.string().optional(),
+        postalCode: z.string().optional(),
+        country: z.string().optional(),
+      })
+      .optional(),
+    ticketClass: ticketClassSchema.optional(),
+  })
+  .refine(
+    (data) => new Date(data.start) < new Date(data.end),
+    {
+      message: "Start time must be before end time",
+      path: ["end"],
+    }
+  );
 
 /** Build Eventbrite ticket_class payload. Donation must NOT also set free. */
 function buildTicketPayload(tcInput: {
