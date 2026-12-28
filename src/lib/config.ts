@@ -24,13 +24,13 @@ export const config = {
     privateToken: () => requireEnv("EVENTBRITE_PRIVATE_TOKEN"),
     organizationId: () => requireEnv("EVENTBRITE_ORGANIZATION_ID"),
     baseUrl: "https://www.eventbriteapi.com/v3",
+    /** Optional shared secret for webhook verification (query param or header). */
+    webhookSecret: () => optionalEnv("EVENTBRITE_WEBHOOK_SECRET"),
   },
   hubspot: {
-    // Placeholder for Phase 2C
     accessToken: () => optionalEnv("HUBSPOT_ACCESS_TOKEN"),
   },
   resend: {
-    // Placeholder for Phase 2D
     apiKey: () => optionalEnv("RESEND_API_KEY"),
   },
   admin: {
