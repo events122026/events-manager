@@ -23,7 +23,7 @@ function escapeHtml(s: string): string {
     .replace(/&/g, "&")
     .replace(/</g, "<")
     .replace(/>/g, ">")
-    .replace(/"/g, '"');
+    .replace(/"/g, """);
 }
 
 function buildHtml(ctx: NotificationContext, attendeeName: string): string {
@@ -47,6 +47,7 @@ function buildHtml(ctx: NotificationContext, attendeeName: string): string {
   }
 
   if (ctx.eventUrl) {
+    // Escape for attribute safety
     lines.push(`<p><a href="${escapeHtml(ctx.eventUrl)}">View the event on Eventbrite</a></p>`);
   }
 
