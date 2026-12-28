@@ -46,3 +46,38 @@ This repository is managed through a clear division of responsibilities between 
 | `grok-plan.txt` | Full multi-phase architecture and implementation roadmap (maintained by Grok) |
 | `claude-instructions.txt` | Legacy focused prompt (kept for reference; prefer `.github/tasks/claude-task.json`) |
 | `README.md` | This file – project overview and collaboration model |
+
+## Configuration & Hardening
+
+### Eventbrite Webhook Shared Secret (`EVENTBRITE_WEBHOOK_SECRET`)
+
+The webhook endpoint (`POST /api/webhooks/eventbrite`) supports an optional shared secret for basic request authentication. Eventbrite’s public documentation does not currently specify a formal HMAC signature header or algorithm (see Phase 2C / issue #19 gap).
+
+**How to configure:**
+1. Set `EVENTBRITE_WEBHOOK_SECRET` in your environment (`.env.local` or deployment secrets). Choose a long random string.
+2. When registering or updating the webhook in Eventbrite, append the secret to the endpoint URL as a query parameter:  
+   `https://your-domain.com/api/webhooks/eventbrite?secret=YOUR_SECRET_HERE`  
+   Alternatively, configure Eventbrite (or a proxy) to send the header `X-Webhook-Secret: YOUR_SECRET_HERE`.
+
+**Current behavior:**
+- When the env var is **unset**: the endpoint logs a warning and remains open (soft-fail). This is intentional for easier local/testing setup.
+- When the env var is **set**: the request is rejected with HTTP 401 if the provided secret (query param or header) does not match. A warning is logged on rejection.
+
+See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts` for implementation notes.
+
+### Phase 3 Hardening Status (as of 2026-12-28)
+
+**Done on main:**
+- Proper `escapeHtml` in email notifications (`src/lib/email/notifications.ts`)
+- Minimal admin login form + logout (`/login`, cookie/Bearer auth gate)
+- Optional webhook shared-secret check (above)
+- Retry/backoff for HubSpot contact upserts and email sends
+- Start < end date validation on create/edit
+- Basic end-to-end outline in README / docs
+
+**Still optional / future:**
+- Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
+- IP allow-list for the webhook endpoint
+- More comprehensive automated e2e tests
+
+No functional code changes were required for this documentation update.
