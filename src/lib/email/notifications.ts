@@ -24,7 +24,8 @@ function escapeHtml(s: string): string {
     .replace(/&/g, "&")
     .replace(/</g, "<")
     .replace(/>/g, ">")
-    .replace(/"/g, """);
+    .replace(/"/g, """)
+    .replace(/'/g, "&#39;");
 }
 
 function buildHtml(ctx: NotificationContext, attendeeName: string): string {
