@@ -1,0 +1,123 @@
+# End-to-End Test Outline
+
+Simple manual / scripted outline for the core create → publish → update → cancel flow.
+
+This is **not** an automated test suite. It documents the expected API calls, auth, sample payloads, and verification steps for local or live testing.
+
+## Prerequisites
+
+- Local: `npm install`, `.env.local` with `ADMIN_API_SECRET` (or the documented default `dev-secret-change-me` for soft bypass in dev), Eventbrite org credentials, HubSpot token, Firebase.
+- Auth: All event API routes require admin authorization.
+  - Header: `Authorization: Bearer $ADMIN_API_SECRET`
+  - Or cookie: `admin_auth=$ADMIN_API_SECRET` (set via `/login` form or login endpoint)
+- Base URL examples:
+  - Local: `http://localhost:3000`
+  - Live (example): `https://events-manager--azur-bf829.us-east4.hosted.app`
+- Known limitations:
+  - **Tax Settings**: Eventbrite requires per-event Tax Settings to be completed in the UI before publish succeeds. Expect `EVENT_TAX_SETTINGS_MISSING` until done. Use the returned manage URL to finish in Eventbrite, then retry publish.
+  - Webhook secret is optional (`EVENTBRITE_WEBHOOK_SECRET`). See README.
+  - Image upload is optional (data URL).
+
+## Flow
+
+### 1. Create event
+
+```bash
+# Set your secret
+export ADMIN_API_SECRET="your-secret-here"
+export BASE="http://localhost:3000"   # or live URL
+
+curl -X POST "$BASE/api/events" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ADMIN_API_SECRET" \
+  -d '{
+    "title": "E2E Test Online Event",
+    "description": "Test description from e2e outline",
+    "start": "2027-06-15T18:00:00-07:00",
+    "end": "2027-06-15T20:00:00-07:00",
+    "timezone": "America/Phoenix",
+    "currency": "USD",
+    "capacity": 50,
+    "online_event": true,
+    "online_url": "https://zoom.us/j/example",
+    "category_id": "103",
+    "subcategory_id": "3001",
+    "tags": ["test", "online"],
+    "ticketClass": {
+      "name": "General Admission",
+      "type": "donation",
+      "quantity_total": 100
+    }
+  }'
+```
+
+**Verify:**
+- Response 201 with `event.id` (local), `eventbrite.id`, status `draft`.
+- Event appears in local list (`GET /api/events`).
+- Draft visible in Eventbrite dashboard (online flag, description containing join URL, ticket class, category if accepted by API).
+- HubSpot contact sync is not triggered on create (only on webhook / attendee events).
+
+Save the returned local `id` as `$EVENT_ID`.
+
+### 2. Publish
+
+```bash
+curl -X POST "$BASE/api/events/$EVENT_ID/publish" \
+  -H "Authorization: Bearer $ADMIN_API_SECRET"
+```
+
+**Verify:**
+- Success: local status becomes `live`, Eventbrite status live.
+- Or failure with `EVENT_TAX_SETTINGS_MISSING`: response includes actionable message + Eventbrite manage URL. Complete Tax Settings in Eventbrite UI, then retry.
+- Ticket class exists (auto-ensured if missing).
+
+### 3. Update
+
+```bash
+curl -X PUT "$BASE/api/events/$EVENT_ID" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ADMIN_API_SECRET" \
+  -d '{
+    "title": "E2E Test Online Event (Updated)",
+    "description": "Updated description",
+    "start": "2027-06-15T19:00:00-07:00",
+    "end": "2027-06-15T21:00:00-07:00",
+    "online_url": "https://zoom.us/j/updated",
+    "tags": ["test", "updated"]
+  }'
+```
+
+**Verify:**
+- Local event updated.
+- Eventbrite draft/live reflects title, times, description (including new join URL).
+- Duration preserved if only start changes (per earlier form behavior).
+
+### 4. Cancel
+
+```bash
+curl -X POST "$BASE/api/events/$EVENT_ID/cancel" \
+  -H "Authorization: Bearer $ADMIN_API_SECRET"
+```
+
+**Verify:**
+- Local status `canceled`.
+- Eventbrite event canceled (or soft-fail logged if already canceled).
+- Attendee notification email soft-fails gracefully if no attendees / Resend not configured.
+
+### 5. List / cleanup
+
+```bash
+curl "$BASE/api/events" -H "Authorization: Bearer $ADMIN_API_SECRET"
+```
+
+Optional: delete via `DELETE /api/events/$EVENT_ID` if implemented and desired.
+
+## Notes
+
+- All timestamps must be ISO with offset; start < end is enforced.
+- Online URL is appended to description HTML.
+- Tags and category/subcategory are mapped where the Eventbrite API accepts them.
+- No secrets are hard-coded above. Source them from environment.
+- For full live testing, human must complete Eventbrite Tax Settings and confirm webhook delivery to HubSpot.
+
+Reference: Phase 3 hardening plan, issue #29 (webhook docs), issue #30.

@@ -73,7 +73,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - Optional webhook shared-secret check (above)
 - Retry/backoff for HubSpot contact upserts and email sends
 - Start < end date validation on create/edit
-- Basic end-to-end outline in README / docs
+- Basic end-to-end outline: see `scripts/e2e-outline.md`
 
 **Still optional / future:**
 - Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
