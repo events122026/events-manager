@@ -37,3 +37,24 @@ This repository is managed through a clear division of responsibilities between 
 | `grok-plan.txt` | Full multi-phase architecture and implementation roadmap (maintained by Grok) |
 | `claude-instructions.txt` | Current focused prompt for Claude (one phase / one major piece at a time) |
 | `README.md` | This file – project overview and collaboration model |
+
+## End-to-End Flow Outline (manual / scripted)
+
+Typical happy path for local verification (after `npm install` and `.env.local` configured):
+
+1. **Login** – POST `/api/auth/login` with admin secret; receive cookie or use Bearer.
+2. **Create** – POST `/api/events` with title, start/end (ISO with offset), timezone. Validation requires start < end. Optional imageData (data URL) uploads to Eventbrite logo.
+3. **Publish** – POST `/api/events/:id/publish` – promotes draft to live on Eventbrite.
+4. **Update** – PUT `/api/events/:id` with new start/end. Triggers attendee notification emails (Resend or console fallback, soft-fail).
+5. **Cancel / Delete** – DELETE `/api/events/:id` or POST `.../cancel` – cancels on Eventbrite (if possible), marks local, notifies attendees.
+
+Webhooks: Eventbrite POSTs to `/api/webhooks/eventbrite`. Optional shared secret via `EVENTBRITE_WEBHOOK_SECRET` + `?secret=` or `X-Webhook-Secret` header. Processes order.* / attendee.* → HubSpot contact upsert (with retry).
+
+## Hardening notes (Phase 3)
+
+- HTML escaping in notification emails fixed.
+- Optional webhook shared-secret check.
+- Simple retry/backoff on HubSpot upserts and email sends.
+- Date ordering validation on event create.
+
+See `claude-instructions.txt` for current phase details.
