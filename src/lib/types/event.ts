@@ -26,6 +26,9 @@ export interface LocalEvent {
   currency?: string;
   online_event?: boolean;
   online_url?: string;
+  category_id?: string;
+  subcategory_id?: string;
+  tags?: string[];
   /** @deprecated Prefer eventbriteImageId after upload; may still hold data URL for preview */
   imageData?: string;
   /** Eventbrite media image id (logo_id) after successful upload */

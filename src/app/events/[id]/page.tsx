@@ -36,6 +36,9 @@ export default function EditEventPage() {
     capacity: '',
     online_event: false,
     online_url: '',
+    category_id: '',
+    subcategory_id: '',
+    tags: '',
     venueName: '',
     venueAddress: '',
     venueCity: '',
@@ -86,6 +89,9 @@ export default function EditEventPage() {
           capacity: ev.capacity != null ? String(ev.capacity) : '',
           online_event: ev.online_event ?? false,
           online_url: ev.online_url || '',
+          category_id: ev.category_id || '',
+          subcategory_id: ev.subcategory_id || '',
+          tags: ev.tags?.join(', ') || '',
           venueName: ev.venue?.name || '',
           venueAddress: ev.venue?.address || '',
           venueCity: ev.venue?.city || '',
@@ -223,6 +229,9 @@ export default function EditEventPage() {
     } else {
       payload.online_url = '';
     }
+    if (form.category_id.trim()) payload.category_id = form.category_id.trim();
+    if (form.subcategory_id.trim()) payload.subcategory_id = form.subcategory_id.trim();
+    if (form.tags.trim()) payload.tags = form.tags.trim();
     if (form.imageData) payload.imageData = form.imageData;
 
     // Venue: only include defined non-empty fields
@@ -275,7 +284,19 @@ export default function EditEventPage() {
     try {
       const res = await fetch(`/api/events/${id}/publish`, { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || data.message || 'Publish failed');
+      if (!res.ok) {
+        if (data.manageUrl) {
+          setError(
+            `${data.message || data.error}\n\n` +
+            `Finalize on Eventbrite: ${data.manageUrl}`
+          );
+          // Optionally open in new tab
+          // window.open(data.manageUrl, '_blank');
+        } else {
+          throw new Error(data.error || data.message || 'Publish failed');
+        }
+        return;
+      }
       setEvent(data.event);
       setMessage('Event published successfully!');
     } catch (err: unknown) {
@@ -436,6 +457,41 @@ export default function EditEventPage() {
             <p className="text-xs text-gray-500 mt-1">Stored locally. On create it is appended to description for Eventbrite.</p>
           </div>
         )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Category ID</label>
+            <input
+              name="category_id"
+              value={form.category_id}
+              onChange={handleChange}
+              placeholder="e.g. 101"
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Subcategory ID</label>
+            <input
+              name="subcategory_id"
+              value={form.subcategory_id}
+              onChange={handleChange}
+              placeholder="e.g. 1001"
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">Tags (comma-separated)</label>
+          <input
+            name="tags"
+            value={form.tags}
+            onChange={handleChange}
+            placeholder="workshop, networking, creative"
+            className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <p className="text-xs text-gray-500 mt-1">Stored locally; Eventbrite tag API support is limited.</p>
+        </div>
 
         <div>
           <label className="block text-sm font-medium mb-1">Event image (optional)</label>

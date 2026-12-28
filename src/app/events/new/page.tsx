@@ -44,6 +44,9 @@ export default function NewEventPage() {
     capacity: '100',
     online_event: true,
     online_url: 'https://discord.com/invite/kgEg647buC',
+    category_id: '',
+    subcategory_id: '',
+    tags: '',
     venueName: 'Azur Agency',
     venueAddress: '1632 N Louis Ln',
     venueCity: 'Tucson',
@@ -171,6 +174,9 @@ export default function NewEventPage() {
     if (form.online_event && form.online_url.trim()) {
       payload.online_url = form.online_url.trim();
     }
+    if (form.category_id.trim()) payload.category_id = form.category_id.trim();
+    if (form.subcategory_id.trim()) payload.subcategory_id = form.subcategory_id.trim();
+    if (form.tags.trim()) payload.tags = form.tags.trim();
     if (form.imageData) payload.imageData = form.imageData;
 
     // Venue: only include defined non-empty fields
@@ -331,6 +337,41 @@ export default function NewEventPage() {
             <p className="text-xs text-gray-500 mt-1">Appended to the event description for Eventbrite.</p>
           </div>
         )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Category ID</label>
+            <input
+              name="category_id"
+              value={form.category_id}
+              onChange={handleChange}
+              placeholder="e.g. 101"
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Subcategory ID</label>
+            <input
+              name="subcategory_id"
+              value={form.subcategory_id}
+              onChange={handleChange}
+              placeholder="e.g. 1001"
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">Tags (comma-separated)</label>
+          <input
+            name="tags"
+            value={form.tags}
+            onChange={handleChange}
+            placeholder="workshop, networking, creative"
+            className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <p className="text-xs text-gray-500 mt-1">Stored locally; Eventbrite tag API support is limited.</p>
+        </div>
 
         <div>
           <label className="block text-sm font-medium mb-1">Event image (optional)</label>

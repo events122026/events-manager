@@ -37,6 +37,9 @@ const createSchema = z
     capacity: z.number().int().positive().optional(),
     online_event: z.boolean().optional(),
     online_url: z.string().url().optional(),
+    category_id: z.string().optional(),
+    subcategory_id: z.string().optional(),
+    tags: z.array(z.string()).or(z.string()).optional(),
     imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
     venue: z
       .object({
@@ -163,6 +166,9 @@ export async function POST(req: NextRequest) {
       venue: data.venue,
       online_event: data.online_event,
       online_url: data.online_url,
+      category_id: data.category_id,
+      subcategory_id: data.subcategory_id,
+      tags: Array.isArray(data.tags) ? data.tags : data.tags ? data.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
       eventbriteImageId: logoId,
       imageUrl,
       // Only keep a short reference; avoid persisting full data URL after success
@@ -188,6 +194,8 @@ export async function POST(req: NextRequest) {
         listed: false,
         shareable: true,
         capacity: data.capacity,
+        category_id: data.category_id,
+        subcategory_id: data.subcategory_id,
         ...(logoId ? { logo_id: logoId } : {}),
       },
     };

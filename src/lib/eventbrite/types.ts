@@ -45,6 +45,8 @@ export interface CreateEventbriteEventPayload {
     capacity?: number;
     venue_id?: string;
     logo_id?: string;
+    category_id?: string;
+    subcategory_id?: string;
   };
 }
 
@@ -60,6 +62,8 @@ export interface UpdateEventbriteEventPayload {
     capacity: number;
     venue_id: string | null;
     logo_id: string;
+    category_id: string | null;
+    subcategory_id: string | null;
   }>;
 }
 

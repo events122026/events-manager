@@ -48,8 +48,10 @@ export async function POST(
   }
   const { id } = await context.params;
 
+  let local: Awaited<ReturnType<typeof getLocalEvent>> | null = null;
+
   try {
-    const local = await getLocalEvent(id);
+    local = await getLocalEvent(id);
     if (!local) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
@@ -141,6 +143,25 @@ export async function POST(
     console.error(`[POST /api/events/${id}/publish]`, err);
 
     if (err instanceof EventbriteApiError) {
+      const isTaxError =
+        err.message.includes("EVENT_TAX_SETTINGS_MISSING") ||
+        err.message.includes("event.tax_settings");
+
+      if (isTaxError && local?.eventbriteId) {
+        const manageUrl = `https://www.eventbrite.com/manage/events/${local.eventbriteId}/`;
+        return NextResponse.json(
+          {
+            error: "Tax Settings Required",
+            message:
+              "Eventbrite requires Tax Settings to be completed for this event before it can be published. Please open the event in the Eventbrite dashboard → Payments & Tax → Tax Settings, complete the questions, then try Publish again.",
+            manageUrl,
+            details: err.message,
+            status: err.status,
+          },
+          { status: 400 }
+        );
+      }
+
       return NextResponse.json(
         {
           error: "Eventbrite API error",
