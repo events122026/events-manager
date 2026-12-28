@@ -24,29 +24,42 @@ const ticketClassSchema = z.object({
   price_cents: z.number().int().nonnegative().optional(),
 });
 
-const updateSchema = z.object({
-  title: z.string().min(1).max(250).optional(),
-  description: z.string().optional(),
-  start: z.string().datetime({ offset: true }).optional(),
-  end: z.string().datetime({ offset: true }).optional(),
-  timezone: z.string().optional(),
-  currency: z.string().length(3).optional(),
-  capacity: z.number().int().positive().nullable().optional(),
-  online_event: z.boolean().optional(),
-  online_url: z.string().url().optional().or(z.literal("")),
-  imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
-  venue: z
-    .object({
-      name: z.string().optional(),
-      address: z.string().optional(),
-      city: z.string().optional(),
-      region: z.string().optional(),
-      postalCode: z.string().optional(),
-      country: z.string().optional(),
-    })
-    .optional(),
-  ticketClass: ticketClassSchema.optional(),
-});
+const updateSchema = z
+  .object({
+    title: z.string().min(1).max(250).optional(),
+    description: z.string().optional(),
+    start: z.string().datetime({ offset: true }).optional(),
+    end: z.string().datetime({ offset: true }).optional(),
+    timezone: z.string().optional(),
+    currency: z.string().length(3).optional(),
+    capacity: z.number().int().positive().nullable().optional(),
+    online_event: z.boolean().optional(),
+    online_url: z.string().url().optional().or(z.literal("")),
+    imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
+    venue: z
+      .object({
+        name: z.string().optional(),
+        address: z.string().optional(),
+        city: z.string().optional(),
+        region: z.string().optional(),
+        postalCode: z.string().optional(),
+        country: z.string().optional(),
+      })
+      .optional(),
+    ticketClass: ticketClassSchema.optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.start && data.end) {
+        return new Date(data.start) < new Date(data.end);
+      }
+      return true;
+    },
+    {
+      message: "Start time must be before end time",
+      path: ["end"],
+    }
+  );
 
 type RouteContext = { params: Promise<{ id: string }> };
 
