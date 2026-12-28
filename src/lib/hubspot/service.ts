@@ -5,6 +5,7 @@
  */
 
 import { config } from "@/lib/config";
+import { withRetry } from "@/lib/retry";
 
 const HUBSPOT_BASE = "https://api.hubapi.com";
 
@@ -133,19 +134,22 @@ export async function updateContact(
 /**
  * Upsert contact by email: search first, then create or update.
  * Returns the contact and whether it was newly created.
+ * Wrapped with simple retry for transient failures.
  */
 export async function upsertContactByEmail(
   properties: HubSpotContactProperties
 ): Promise<{ contact: HubSpotContact; isNew: boolean }> {
-  const existing = await searchContactByEmail(properties.email);
+  return withRetry(async () => {
+    const existing = await searchContactByEmail(properties.email);
 
-  if (existing) {
-    const updated = await updateContact(existing.id, properties);
-    return { contact: updated, isNew: false };
-  }
+    if (existing) {
+      const updated = await updateContact(existing.id, properties);
+      return { contact: updated, isNew: false };
+    }
 
-  const created = await createContact(properties);
-  return { contact: created, isNew: true };
+    const created = await createContact(properties);
+    return { contact: created, isNew: true };
+  }, { maxAttempts: 3 });
 }
 
 export { HubSpotApiError };
