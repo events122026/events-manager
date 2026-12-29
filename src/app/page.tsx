@@ -14,6 +14,7 @@ export default function Home() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ id: string; action: 'cancel' | 'delete'; title: string } | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [taxManageUrl, setTaxManageUrl] = useState<string | null>(null);
 
   const loadEvents = async () => {
     setLoading(true);
@@ -55,6 +56,32 @@ export default function Home() {
     }
     return events.filter((e) => e.status === statusFilter);
   }, [events, statusFilter]);
+
+  const handlePublish = async (id: string) => {
+    if (!window.confirm('Publish this event on Eventbrite?')) return;
+    setActionLoading(id);
+    setError(null);
+    setMessage(null);
+    setTaxManageUrl(null);
+    try {
+      const res = await fetch(`/api/events/${id}/publish`, { method: 'POST', credentials: 'include' });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.manageUrl) {
+          setTaxManageUrl(data.manageUrl);
+          setError(data.message || data.error || 'Tax Settings Required');
+          return;
+        }
+        throw new Error(data.error || data.message || 'Publish failed');
+      }
+      setMessage('Event published successfully!');
+      await loadEvents();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   const handleAction = async (id: string, action: 'cancel' | 'delete') => {
     setActionLoading(id);
@@ -100,6 +127,16 @@ export default function Home() {
       {error && (
         <div className="text-red-600 mb-4 p-3 bg-red-50 rounded">
           <p>Error: {error}</p>
+          {taxManageUrl && (
+            <a
+              href={taxManageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium"
+            >
+              Finalize Tax Settings on Eventbrite ↗
+            </a>
+          )}
           {error.toLowerCase().includes('unauthorized') && (
             <p className="mt-2">
               <Link href="/login" className="text-blue-600 hover:underline font-medium">
@@ -178,6 +215,15 @@ export default function Home() {
                           <Link href={`/events/${event.id}`} className="text-blue-600 hover:underline">
                             Edit
                           </Link>
+                          {event.status === 'draft' && event.eventbriteId && (
+                            <button
+                              onClick={() => handlePublish(event.id)}
+                              disabled={isBusy}
+                              className="text-purple-600 hover:underline disabled:opacity-50"
+                            >
+                              Publish
+                            </button>
+                          )}
                           {event.status === 'live' && event.eventbriteId && (
                             <a
                               href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
