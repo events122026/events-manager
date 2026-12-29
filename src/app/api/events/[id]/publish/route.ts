@@ -6,46 +6,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as eventbrite from "@/lib/eventbrite/service";
 import { getLocalEvent, updateLocalEvent } from "@/lib/firestore/events";
-import type { CreateTicketClassPayload } from "@/lib/eventbrite/types";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
 import { isAdminAuthorized } from "@/lib/auth";
+import { buildTicketPayload } from "@/lib/eventbrite/ticket-payload";
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-/** Build Eventbrite ticket_class payload. Donation must NOT also set free.
- * Respects FREE_ONLY_MODE (default true) — forces free when enabled.
- */
-function isFreeOnlyMode(): boolean {
-  const val = process.env.FREE_ONLY_MODE ?? process.env.NEXT_PUBLIC_FREE_ONLY_MODE;
-  return val !== "false" && val !== "0";
-}
-
-function buildTicketPayload(tc: {
-  name?: string;
-  type?: "donation" | "free" | "paid";
-  quantityTotal?: number;
-  price_cents?: number;
-} | undefined): CreateTicketClassPayload {
-  const freeOnly = isFreeOnlyMode();
-  const type = freeOnly ? "free" : (tc?.type ?? "donation");
-  const ticket_class: CreateTicketClassPayload["ticket_class"] = {
-    name: tc?.name || "General Admission",
-    quantity_total: tc?.quantityTotal ?? 100,
-  };
-
-  if (freeOnly || type === "free") {
-    ticket_class.free = true;
-  } else if (type === "donation") {
-    ticket_class.donation = true;
-    // Do not set free: true — Eventbrite returns DONATION_AND_FREE
-  } else if (type === "paid" && tc?.price_cents != null) {
-    ticket_class.cost = `USD,${tc.price_cents}`;
-  } else {
-    ticket_class.donation = true;
-  }
-
-  return { ticket_class };
-}
 
 export async function POST(
   req: NextRequest,

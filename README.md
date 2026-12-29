@@ -78,6 +78,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - Frontend success/error feedback via reusable `Alert` component (role/aria-live, keyboard dismiss via Escape, errors never auto-hide)
 - Optional `GET /api/health` endpoint
 - Temporary free-only ticket mode + dynamic category/subcategory/format lookups
+- Lightweight unit test for free-only ticket payload (`scripts/ticket-payload.test.mjs`; run with `npm run test:unit` or `node --test scripts/ticket-payload.test.mjs`)
 
 **Still optional / future:**
 - Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
