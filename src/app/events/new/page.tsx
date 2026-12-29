@@ -373,6 +373,10 @@ export default function NewEventPage() {
           <p className="text-xs text-gray-500 mt-1">Stored locally; Eventbrite tag API support is limited.</p>
         </div>
 
+        <div className="bg-blue-50 border-l-4 border-blue-400 p-3 text-sm text-blue-800 rounded">
+          <strong>Note:</strong> Some Eventbrite fields (category, subcategory, tags, online URL) may require additional setup or verification in the Eventbrite dashboard after API create/update. See the known limitations section in the README.
+        </div>
+
         <div>
           <label className="block text-sm font-medium mb-1">Event image (optional)</label>
           <input
@@ -504,7 +508,7 @@ export default function NewEventPage() {
                     onChange={handleChange}
                     min="0"
                     step="0.01"
-                    placeholder="10.00"
+                    placeholder="0.00"
                     className="w-full border border-gray-300 rounded px-3 py-2"
                   />
                 </div>
@@ -516,7 +520,7 @@ export default function NewEventPage() {
         <button
           type="submit"
           disabled={loading}
-          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+          className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50"
         >
           {loading ? 'Creating...' : 'Create Event'}
         </button>
