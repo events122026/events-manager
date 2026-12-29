@@ -112,9 +112,11 @@ Documentation-only checklist for going live (Phase 4 start; see `grok-plan.txt` 
 
 **Known limitations:**
 - **Temporary free-only mode** (as of 2026-12-29): Donation tickets are disabled in the dashboard. All events are created with free ticket classes to reduce tax-settings interaction during testing. Re-enable paid/donation later via the TODO in `buildTicketPayload`.
-- Tax Settings must be completed in the Eventbrite UI (per event). The free-only change does not eliminate this requirement.
+- Tax Settings must be completed in the Eventbrite UI (per event). The free-only change does not eliminate this requirement. Use the "Finalize Tax Settings on Eventbrite" button after a publish failure.
 - Webhook signature verification is shared-secret only (no official HMAC documented by Eventbrite).
-- Some Eventbrite fields (tags, structured Online Event Page modules) may still require dashboard follow-up after API create/update. `format_id` (Event Type), category_id, and subcategory_id are now supported via API when provided.
-- Tags are stored locally only (public API does not support writing discovery tags).
+- **Category / subcategory / format**: Create and edit forms now load dynamic dropdowns from Eventbrite (`GET /api/eventbrite/lookups` → `/categories/` and `/formats/`). Values are sent as IDs on create/update. Free-text fallback remains if lookups fail.
+- **Tags**: Stored locally only. Public Eventbrite API does not support writing discovery tags. Use the "Configure tags on Eventbrite ↗" or "Manage ↗" button (opens `https://www.eventbrite.com/manage/events/{id}/`) when an Eventbrite ID exists.
+- **Online Event Page**: Structured modules are UI-only. The online venue URL is stored locally and appended to the description. Use "Edit Online Event Page on Eventbrite ↗" (same manage URL) when an ID exists.
+- Remaining UI-only items after API create: Tax Settings, tags, full Online Event Page modules.
 
 See also the existing webhook and Phase 3 notes above.

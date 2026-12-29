@@ -234,6 +234,17 @@ export default function Home() {
                               View
                             </a>
                           )}
+                          {event.eventbriteId && (
+                            <a
+                              href={`https://www.eventbrite.com/manage/events/${event.eventbriteId}/`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:underline"
+                              title="Configure tags, Online Event Page, and other UI-only settings"
+                            >
+                              Manage ↗
+                            </a>
+                          )}
                           {canCancel && (
                             <button
                               onClick={() => setConfirm({ id: event.id, action: 'cancel', title: event.title })}

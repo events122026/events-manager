@@ -296,3 +296,50 @@ export function dataUrlToBuffer(dataUrl: string): {
   const buffer = Buffer.from(match[2], "base64");
   return { buffer, mimeType };
 }
+
+/** Category / subcategory / format lookups for form dropdowns */
+export interface EventbriteCategory {
+  id: string;
+  name: string;
+  short_name?: string;
+  resource_uri?: string;
+}
+
+export interface EventbriteSubcategory {
+  id: string;
+  name: string;
+  parent_category_id?: string;
+}
+
+export interface EventbriteFormat {
+  id: string;
+  name: string;
+  short_name?: string;
+}
+
+/**
+ * Fetch categories (and nested subcategories when available).
+ * Endpoint: GET /v3/categories/
+ */
+export async function listCategories(): Promise<
+  Array<EventbriteCategory & { subcategories?: EventbriteSubcategory[] }>
+> {
+  const data = await eventbriteFetch<{
+    categories?: Array<
+      EventbriteCategory & { subcategories?: EventbriteSubcategory[] }
+    >;
+  }>("/categories/");
+  return data.categories ?? [];
+}
+
+/**
+ * Fetch event formats (Event Type).
+ * Endpoint: GET /v3/formats/
+ */
+export async function listFormats(): Promise<EventbriteFormat[]> {
+  const data = await eventbriteFetch<{ formats?: EventbriteFormat[] }>(
+    "/formats/"
+  );
+  return data.formats ?? [];
+}
+

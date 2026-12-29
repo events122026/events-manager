@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -32,8 +32,36 @@ export default function NewEventPage() {
   const [imageDims, setImageDims] = useState<{ width: number; height: number; ratio: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [categories, setCategories] = useState<Array<{ id: string; name: string; subcategories?: Array<{ id: string; name: string }> }>>([]);
+  const [formats, setFormats] = useState<Array<{ id: string; name: string }>>([]);
+  const [lookupsLoaded, setLookupsLoaded] = useState(false);
+
   const defaultStart = useMemo(() => getNextMonday(9), []);
   const defaultEnd = useMemo(() => getNextMonday(10), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/eventbrite/lookups');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setCategories(data.categories || []);
+        setFormats(data.formats || []);
+      } catch {
+        // soft fail — keep free-text fallback if needed
+      } finally {
+        if (!cancelled) setLookupsLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selectedCategory = categories.find((c) => c.id === form.category_id);
+  const subcategories = selectedCategory?.subcategories || [];
 
   const [form, setForm] = useState({
     title: 'Creative Workshop',
@@ -342,40 +370,93 @@ export default function NewEventPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Category ID</label>
-            <input
-              name="category_id"
-              value={form.category_id}
-              onChange={handleChange}
-              placeholder="e.g. 101"
-              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            <label className="block text-sm font-medium mb-1">Category</label>
+            {categories.length > 0 ? (
+              <select
+                name="category_id"
+                value={form.category_id}
+                onChange={(e) => {
+                  handleChange(e);
+                  // clear subcategory when category changes
+                  setForm((prev) => ({ ...prev, subcategory_id: '' }));
+                }}
+                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">— Select category —</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                name="category_id"
+                value={form.category_id}
+                onChange={handleChange}
+                placeholder={lookupsLoaded ? "Category ID (lookups unavailable)" : "Loading categories…"}
+                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            )}
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Subcategory ID</label>
-            <input
-              name="subcategory_id"
-              value={form.subcategory_id}
-              onChange={handleChange}
-              placeholder="e.g. 1001"
-              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            <label className="block text-sm font-medium mb-1">Subcategory</label>
+            {subcategories.length > 0 ? (
+              <select
+                name="subcategory_id"
+                value={form.subcategory_id}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">— Select subcategory —</option>
+                {subcategories.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                name="subcategory_id"
+                value={form.subcategory_id}
+                onChange={handleChange}
+                placeholder={form.category_id ? "Subcategory ID" : "Select a category first"}
+                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                disabled={!form.category_id && categories.length > 0}
+              />
+            )}
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Format ID (Event Type)</label>
-          <input
-            name="format_id"
-            value={form.format_id}
-            onChange={handleChange}
-            placeholder="e.g. 1 (Conference) — see Eventbrite formats"
-            className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <label className="block text-sm font-medium mb-1">Format (Event Type)</label>
+          {formats.length > 0 ? (
+            <select
+              name="format_id"
+              value={form.format_id}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">— Select format —</option>
+              {formats.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              name="format_id"
+              value={form.format_id}
+              onChange={handleChange}
+              placeholder={lookupsLoaded ? "Format ID (lookups unavailable)" : "Loading formats…"}
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Tags (comma-separated)</label>
+          <label className="block text-sm font-medium mb-1">Tags (comma-separated, local only)</label>
           <input
             name="tags"
             value={form.tags}
@@ -383,11 +464,11 @@ export default function NewEventPage() {
             placeholder="workshop, networking, creative"
             className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-          <p className="text-xs text-gray-500 mt-1">Stored locally; Eventbrite tag API support is limited.</p>
+          <p className="text-xs text-gray-500 mt-1">Stored locally only. Tags are not writable via the Eventbrite public API — configure them on Eventbrite after create.</p>
         </div>
 
         <div className="bg-blue-50 border-l-4 border-blue-400 p-3 text-sm text-blue-800 rounded">
-          <strong>Note:</strong> Donation tickets are temporarily disabled (all events free) to simplify tax testing. Tax Settings may still be required in the Eventbrite UI. Category/subcategory/format IDs, tags, and online page content may require verification in the Eventbrite dashboard. See README for known limits.
+          <strong>Note:</strong> Donation tickets are temporarily disabled (all events free) to simplify tax testing. Tax Settings, discovery tags, and structured Online Event Page modules remain UI-only in Eventbrite. Category/subcategory/format now use dropdowns when lookups succeed.
         </div>
 
         <div>

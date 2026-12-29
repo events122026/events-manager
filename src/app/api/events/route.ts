@@ -209,6 +209,21 @@ export async function POST(req: NextRequest) {
 
     const ebEvent = await eventbrite.createEvent(ebPayload);
 
+    // Optional verification: confirm category/subcategory/format stuck (soft-fail)
+    if (data.category_id || data.subcategory_id || data.format_id) {
+      try {
+        const verified = await eventbrite.getEvent(ebEvent.id);
+        console.log("[POST /api/events] field verification", {
+          id: ebEvent.id,
+          category_id: verified.category_id,
+          subcategory_id: verified.subcategory_id,
+          format_id: verified.format_id,
+        });
+      } catch (verifyErr) {
+        console.warn("[POST /api/events] field verification failed", verifyErr);
+      }
+    }
+
     // 3. Create ticket class (forced free in temporary free-only mode)
     const tcInput = data.ticketClass ?? {
       name: "General Admission",
