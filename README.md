@@ -65,7 +65,7 @@ The webhook endpoint (`POST /api/webhooks/eventbrite`) supports an optional shar
 
 See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts` for implementation notes.
 
-### Phase 3 Hardening Status (as of 2026-12-28)
+### Phase 3 Hardening Status (as of 2026-12-29)
 
 **Done on main:**
 - Proper `escapeHtml` in email notifications (`src/lib/email/notifications.ts`)
@@ -75,13 +75,14 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - Start < end date validation on create/edit
 - Basic end-to-end outline: see `scripts/e2e-outline.md`
 - Lightweight runnable verification script: `scripts/e2e-verify.mjs` (`node scripts/e2e-verify.mjs` for dry-run, `--real` to hit the API)
+- Frontend success/error feedback via reusable `Alert` component (role/aria-live, keyboard dismiss via Escape, errors never auto-hide)
+- Optional `GET /api/health` endpoint
+- Temporary free-only ticket mode + dynamic category/subcategory/format lookups
 
 **Still optional / future:**
 - Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
 - IP allow-list for the webhook endpoint
 - More comprehensive automated e2e tests / CI integration
-
-No functional code changes were required for this documentation update.
 
 ### Deployment & Secrets Checklist
 
