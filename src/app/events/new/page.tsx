@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Alert from '@/components/Alert';
 
 function getNextMonday(hour: number): string {
   const now = new Date();
@@ -259,8 +260,8 @@ export default function NewEventPage() {
       </Link>
       <h1 className="text-2xl font-bold mb-4">Create New Event</h1>
 
-      {error && <p className="text-red-600 mb-4 p-3 bg-red-50 rounded">{error}</p>}
-      {success && <p className="text-green-600 mb-4 p-3 bg-green-50 rounded">{success}</p>}
+      <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0} />
+      <Alert type="success" message={success} onDismiss={() => setSuccess(null)} />
 
       <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 rounded shadow">
         <div>
@@ -480,86 +481,91 @@ export default function NewEventPage() {
             onChange={handleImageChange}
             className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
           />
-          <p className="text-xs text-gray-500 mt-1">
-            JPEG or PNG, max 10 MB. Recommended 2160×1080 (2:1). Minimum ~1080×540. Wrong ratio will be cropped by Eventbrite.
-          </p>
-          {imageError && <p className="text-red-600 text-sm mt-1">{imageError}</p>}
-          {imageWarning && <p className="text-amber-600 text-sm mt-1">{imageWarning}</p>}
-          {imagePreview && imageDims && (
+          {imagePreview && (
             <div className="mt-2">
-              <img src={imagePreview} alt="Preview" className="max-w-full h-auto max-h-48 rounded border" />
-              <p className="text-xs text-gray-600 mt-1">
-                {imageDims.width}×{imageDims.height} px · ratio {imageDims.ratio.toFixed(2)}:1
-              </p>
+              <img src={imagePreview} alt="Preview" className="max-w-xs rounded border" />
+              {imageDims && (
+                <p className="text-xs text-gray-600 mt-1">
+                  {imageDims.width}×{imageDims.height} ({imageDims.ratio.toFixed(2)}:1)
+                </p>
+              )}
             </div>
           )}
-          <p className="text-xs text-gray-400 mt-1">
-            Image is uploaded to Eventbrite as the event logo (2:1 crop). Large base64 is not stored after success.
-          </p>
+          {imageError && <p className="text-red-600 text-sm mt-1">{imageError}</p>}
+          {imageWarning && <p className="text-yellow-700 text-sm mt-1">{imageWarning}</p>}
         </div>
 
-        <fieldset className="border border-gray-300 p-4 rounded">
-          <legend className="text-sm font-medium px-1">Venue (physical – optional / hybrid)</legend>
-          <div className="space-y-2 mt-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Venue name</label>
             <input
               name="venueName"
               value={form.venueName}
               onChange={handleChange}
-              placeholder="Venue name"
-              className="w-full border border-gray-300 rounded px-3 py-2"
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Address</label>
             <input
               name="venueAddress"
               value={form.venueAddress}
               onChange={handleChange}
-              placeholder="Address"
-              className="w-full border border-gray-300 rounded px-3 py-2"
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                name="venueCity"
-                value={form.venueCity}
-                onChange={handleChange}
-                placeholder="City"
-                className="w-full border border-gray-300 rounded px-3 py-2"
-              />
-              <input
-                name="venueRegion"
-                value={form.venueRegion}
-                onChange={handleChange}
-                placeholder="Region / State"
-                className="w-full border border-gray-300 rounded px-3 py-2"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                name="venuePostalCode"
-                value={form.venuePostalCode}
-                onChange={handleChange}
-                placeholder="Postal code"
-                className="w-full border border-gray-300 rounded px-3 py-2"
-              />
-              <input
-                name="venueCountry"
-                value={form.venueCountry}
-                onChange={handleChange}
-                placeholder="Country"
-                className="w-full border border-gray-300 rounded px-3 py-2"
-              />
-            </div>
           </div>
-        </fieldset>
+        </div>
 
-        <fieldset className="border border-gray-300 p-4 rounded">
-          <legend className="text-sm font-medium px-1">Ticket class</legend>
-          <div className="space-y-3 mt-2">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">City</label>
+            <input
+              name="venueCity"
+              value={form.venueCity}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Region / State</label>
+            <input
+              name="venueRegion"
+              value={form.venueRegion}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Postal code</label>
+            <input
+              name="venuePostalCode"
+              value={form.venuePostalCode}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">Country</label>
+          <input
+            name="venueCountry"
+            value={form.venueCountry}
+            onChange={handleChange}
+            className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div className="border-t pt-4">
+          <h2 className="text-lg font-semibold mb-2">Ticket Class</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">Name</label>
               <input
                 name="ticketName"
                 value={form.ticketName}
                 onChange={handleChange}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
@@ -568,50 +574,47 @@ export default function NewEventPage() {
                 name="ticketType"
                 value={form.ticketType}
                 onChange={handleChange}
-                disabled
-                className="w-full border border-gray-300 rounded px-3 py-2 bg-gray-100"
+                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="free">Free</option>
+                {/* donation and paid temporarily disabled for tax testing */}
               </select>
-              <p className="text-xs text-amber-700 mt-1">
-                Donation tickets temporarily disabled for testing; all events are free. Tax Settings may still be required in Eventbrite UI.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-sm font-medium mb-1">Quantity</label>
-                <input
-                  type="number"
-                  name="ticketQuantity"
-                  value={form.ticketQuantity}
-                  onChange={handleChange}
-                  min="1"
-                  className="w-full border border-gray-300 rounded px-3 py-2"
-                />
-              </div>
-              {form.ticketType === 'paid' && (
-                <div>
-                  <label className="block text-sm font-medium mb-1">Price (USD)</label>
-                  <input
-                    type="number"
-                    name="ticketPrice"
-                    value={form.ticketPrice}
-                    onChange={handleChange}
-                    min="0"
-                    step="0.01"
-                    placeholder="0.00"
-                    className="w-full border border-gray-300 rounded px-3 py-2"
-                  />
-                </div>
-              )}
+              <p className="text-xs text-gray-500 mt-1">Donation/paid options disabled (free-only mode).</p>
             </div>
           </div>
-        </fieldset>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Quantity</label>
+              <input
+                type="number"
+                name="ticketQuantity"
+                value={form.ticketQuantity}
+                onChange={handleChange}
+                min="1"
+                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            {form.ticketType === 'paid' && (
+              <div>
+                <label className="block text-sm font-medium mb-1">Price (USD)</label>
+                <input
+                  type="number"
+                  name="ticketPrice"
+                  value={form.ticketPrice}
+                  onChange={handleChange}
+                  step="0.01"
+                  min="0"
+                  className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+          </div>
+        </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
         >
           {loading ? 'Creating...' : 'Create Event'}
         </button>
