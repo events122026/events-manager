@@ -79,6 +79,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - Optional `GET /api/health` endpoint
 - Temporary free-only ticket mode + dynamic category/subcategory/format lookups
 - Lightweight unit test for free-only ticket payload (`scripts/ticket-payload.test.mjs`; run with `npm run test:unit` or `node --test scripts/ticket-payload.test.mjs`)
+- Lightweight unit test for `withRetry` helper (`scripts/retry.test.mjs`; covers success, 5xx/429/network retries, exhaustion, non-retryable 4xx; run with `npm run test:unit`)
 
 **Still optional / future:**
 - Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
