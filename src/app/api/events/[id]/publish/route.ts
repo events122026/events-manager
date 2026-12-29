@@ -140,7 +140,10 @@ export async function POST(
       note: ticketNote,
     });
   } catch (err) {
-    console.error(`[POST /api/events/${id}/publish]`, err);
+    console.error(`[POST /api/events/${id}/publish] Eventbrite error for event ${id} (ebId: ${local?.eventbriteId || 'none'})`, {
+      message: err instanceof Error ? err.message : String(err),
+      status: err instanceof EventbriteApiError ? err.status : undefined,
+    });
 
     if (err instanceof EventbriteApiError) {
       const isTaxError =
