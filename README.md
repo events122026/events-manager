@@ -74,11 +74,12 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - Retry/backoff for HubSpot contact upserts and email sends
 - Start < end date validation on create/edit
 - Basic end-to-end outline: see `scripts/e2e-outline.md`
+- Lightweight runnable verification script: `scripts/e2e-verify.mjs` (`node scripts/e2e-verify.mjs` for dry-run, `--real` to hit the API)
 
 **Still optional / future:**
 - Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
 - IP allow-list for the webhook endpoint
-- More comprehensive automated e2e tests
+- More comprehensive automated e2e tests / CI integration
 
 No functional code changes were required for this documentation update.
 
@@ -106,7 +107,7 @@ Documentation-only checklist for going live (Phase 4 start; see `grok-plan.txt` 
 1. Merge `main` → `live` (human).
 2. Complete per-event Tax Settings in the Eventbrite UI for every event (no reliable public API; publish will otherwise fail with `EVENT_TAX_SETTINGS_MISSING`).
 3. Verify HubSpot custom properties exist (`eventbrite_event_id`, etc.).
-4. Test the full flow using `scripts/e2e-outline.md` (create → publish → update → cancel).
+4. Test the full flow using `scripts/e2e-outline.md` or the runnable script `node scripts/e2e-verify.mjs --real` (create → publish → update → cancel).
 5. Confirm webhook delivery and HubSpot sync in a staging or production-like environment.
 
 **Known limitations:**

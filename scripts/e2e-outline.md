@@ -121,3 +121,30 @@ Optional: delete via `DELETE /api/events/$EVENT_ID` if implemented and desired.
 - For full live testing, human must complete Eventbrite Tax Settings and confirm webhook delivery to HubSpot.
 
 Reference: Phase 3 hardening plan, issue #29 (webhook docs), issue #30.
+
+## Runnable verification script
+
+A lightweight Node script is available at `scripts/e2e-verify.mjs`.
+
+```bash
+# Dry-run (default) — logs planned steps, makes no API calls
+node scripts/e2e-verify.mjs
+
+# Real calls against a running local or live server
+# (requires ADMIN_API_SECRET in the environment)
+export ADMIN_API_SECRET="your-secret"
+export BASE_URL="http://localhost:3000"   # or live URL
+node scripts/e2e-verify.mjs --real
+
+# Skip the publish step (useful when you know tax settings are not yet complete)
+node scripts/e2e-verify.mjs --real --skip-publish
+```
+
+The script:
+- Checks required/optional env vars and warns if missing.
+- Performs create → optional publish → update → cancel → list against the local API routes.
+- Logs each step with clear success / warning / error markers.
+- Never commits or hard-codes secrets.
+- Expects the known tax-settings limitation on publish (see above).
+
+Keep the server running (`npm run dev` or deployed) before using `--real`.

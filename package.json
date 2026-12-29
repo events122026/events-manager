@@ -18,7 +18,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e": "node scripts/e2e-verify.mjs",
+    "e2e:real": "node scripts/e2e-verify.mjs --real"
   },
   "dependencies": {
     "@google-cloud/firestore": "^9.4.1",
