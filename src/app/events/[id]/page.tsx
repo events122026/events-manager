@@ -26,6 +26,7 @@ export default function EditEventPage() {
   const [imageWarning, setImageWarning] = useState<string | null>(null);
   const [imageDims, setImageDims] = useState<{ width: number; height: number; ratio: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [taxManageUrl, setTaxManageUrl] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     title: '',
@@ -281,21 +282,17 @@ export default function EditEventPage() {
     setSaving(true);
     setError(null);
     setMessage(null);
+    setTaxManageUrl(null);
     try {
       const res = await fetch(`/api/events/${id}/publish`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok) {
         if (data.manageUrl) {
-          setError(
-            `${data.message || data.error}\n\n` +
-            `Finalize on Eventbrite: ${data.manageUrl}`
-          );
-          // Optionally open in new tab
-          // window.open(data.manageUrl, '_blank');
-        } else {
-          throw new Error(data.error || data.message || 'Publish failed');
+          setTaxManageUrl(data.manageUrl);
+          setError(data.message || data.error || 'Tax Settings Required');
+          return;
         }
-        return;
+        throw new Error(data.error || data.message || 'Publish failed');
       }
       setEvent(data.event);
       setMessage('Event published successfully!');
@@ -349,7 +346,21 @@ export default function EditEventPage() {
         </a>
       )}
 
-      {error && <p className="text-red-600 mb-4 p-3 bg-red-50 rounded">{error}</p>}
+      {error && (
+        <div className="text-red-600 mb-4 p-3 bg-red-50 rounded">
+          <p>{error}</p>
+          {taxManageUrl && (
+            <a
+              href={taxManageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium"
+            >
+              Finalize Tax Settings on Eventbrite ↗
+            </a>
+          )}
+        </div>
+      )}
       {message && <p className="text-green-600 mb-4 p-3 bg-green-50 rounded">{message}</p>}
 
       <form onSubmit={handleUpdate} className="space-y-4 bg-white p-6 rounded shadow mb-6">
@@ -493,6 +504,10 @@ export default function EditEventPage() {
           <p className="text-xs text-gray-500 mt-1">Stored locally; Eventbrite tag API support is limited.</p>
         </div>
 
+        <div className="bg-blue-50 border-l-4 border-blue-400 p-3 text-sm text-blue-800 rounded">
+          <strong>Note:</strong> Some Eventbrite fields (category, subcategory, tags, online URL) may require additional setup or verification in the Eventbrite dashboard after API create/update. See the known limitations section in the README.
+        </div>
+
         <div>
           <label className="block text-sm font-medium mb-1">Event image (optional)</label>
           <input
@@ -626,52 +641,50 @@ export default function EditEventPage() {
                     onChange={handleChange}
                     min="0"
                     step="0.01"
-                    placeholder="10.00"
+                    placeholder="0.00"
                     className="w-full border border-gray-300 rounded px-3 py-2"
                   />
                 </div>
               )}
             </div>
-            <p className="text-xs text-gray-500">
-              Ticket changes are stored locally. Eventbrite ticket class updates have constraints and are not pushed automatically.
-            </p>
           </div>
         </fieldset>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
-        >
-          {saving ? 'Saving...' : 'Save Changes'}
-        </button>
+        <div className="flex gap-3">
+          <button
+            type="submit"
+            disabled={saving}
+            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : 'Save Changes'}
+          </button>
+          {event.status === 'draft' && (
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={saving}
+              className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:opacity-50"
+            >
+              {saving ? 'Publishing...' : 'Publish on Eventbrite'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowDeleteConfirm(true)}
+            disabled={saving}
+            className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
+          >
+            Delete
+          </button>
+        </div>
       </form>
 
-      <div className="flex gap-3">
-        {event.status === 'draft' && (
-          <button
-            onClick={handlePublish}
-            disabled={saving}
-            className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:opacity-50"
-          >
-            Publish to Eventbrite
-          </button>
-        )}
-        <button
-          onClick={() => setShowDeleteConfirm(true)}
-          disabled={saving}
-          className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
-        >
-          Cancel / Delete
-        </button>
-      </div>
-
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md mx-4">
-            <h2 className="text-lg font-bold mb-2">Confirm Cancel / Delete</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full">
+            <h2 className="text-lg font-bold mb-2">Confirm Delete</h2>
             <p className="mb-4 text-sm text-gray-700">
-              This will attempt to cancel (and delete if possible) the event on Eventbrite and mark it as deleted locally. This cannot be easily undone.
+              Delete "{event.title}"? This will attempt to cancel then delete on Eventbrite and mark the local record as deleted. This cannot be easily undone.
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -685,7 +698,7 @@ export default function EditEventPage() {
                 disabled={saving}
                 className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
               >
-                Confirm Delete
+                {saving ? 'Deleting...' : 'Delete Event'}
               </button>
             </div>
           </div>
