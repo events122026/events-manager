@@ -12,24 +12,32 @@ import { isAdminAuthorized } from "@/lib/auth";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Build Eventbrite ticket_class payload. Donation must NOT also set free. */
+/** Build Eventbrite ticket_class payload. Donation must NOT also set free.
+ * Respects FREE_ONLY_MODE (default true) — forces free when enabled.
+ */
+function isFreeOnlyMode(): boolean {
+  const val = process.env.FREE_ONLY_MODE ?? process.env.NEXT_PUBLIC_FREE_ONLY_MODE;
+  return val !== "false" && val !== "0";
+}
+
 function buildTicketPayload(tc: {
   name?: string;
   type?: "donation" | "free" | "paid";
   quantityTotal?: number;
   price_cents?: number;
 } | undefined): CreateTicketClassPayload {
-  const type = tc?.type ?? "donation";
+  const freeOnly = isFreeOnlyMode();
+  const type = freeOnly ? "free" : (tc?.type ?? "donation");
   const ticket_class: CreateTicketClassPayload["ticket_class"] = {
     name: tc?.name || "General Admission",
     quantity_total: tc?.quantityTotal ?? 100,
   };
 
-  if (type === "donation") {
+  if (freeOnly || type === "free") {
+    ticket_class.free = true;
+  } else if (type === "donation") {
     ticket_class.donation = true;
     // Do not set free: true — Eventbrite returns DONATION_AND_FREE
-  } else if (type === "free") {
-    ticket_class.free = true;
   } else if (type === "paid" && tc?.price_cents != null) {
     ticket_class.cost = `USD,${tc.price_cents}`;
   } else {

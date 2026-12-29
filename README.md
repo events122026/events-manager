@@ -112,7 +112,7 @@ Documentation-only checklist for going live (Phase 4 start; see `grok-plan.txt` 
 5. Confirm webhook delivery and HubSpot sync in a staging or production-like environment.
 
 **Known limitations:**
-- **Temporary free-only mode** (as of 2026-12-29): Donation tickets are disabled in the dashboard. All events are created with free ticket classes to reduce tax-settings interaction during testing. Re-enable paid/donation later via the TODO in `buildTicketPayload`.
+- **Temporary free-only mode** (configurable via env, as of 2026-12-29): Controlled by `FREE_ONLY_MODE` / `NEXT_PUBLIC_FREE_ONLY_MODE` (default `true`). When true, donation/paid options are hidden in create/edit forms and all ticket classes are forced free to reduce tax-settings interaction during testing. Set both vars to `false` (in `.env.local` or Firebase App Hosting env) and rebuild/redeploy to restore donation/paid paths. Tax Settings may still be required in the Eventbrite UI.
 - Tax Settings must be completed in the Eventbrite UI (per event). The free-only change does not eliminate this requirement. Use the "Finalize Tax Settings on Eventbrite" button after a publish failure.
 - Webhook signature verification is shared-secret only (no official HMAC documented by Eventbrite).
 - **Category / subcategory / format**: Create and edit forms now load dynamic dropdowns from Eventbrite (`GET /api/eventbrite/lookups` → `/categories/` and `/formats/`). Values are sent as IDs on create/update. Free-text fallback remains if lookups fail.

@@ -63,32 +63,38 @@ const createSchema = z
   );
 
 /** Build Eventbrite ticket_class payload.
- * TEMPORARY FREE-ONLY MODE (2026-12-29): donation tickets disabled for tax testing.
- * Always create free tickets. Donation path commented with TODO to re-enable later.
+ * FREE_ONLY_MODE (default true): force free tickets to simplify tax testing.
+ * Set FREE_ONLY_MODE=false (and NEXT_PUBLIC_FREE_ONLY_MODE=false) to restore donation/paid paths.
  */
+function isFreeOnlyMode(): boolean {
+  const val = process.env.FREE_ONLY_MODE ?? process.env.NEXT_PUBLIC_FREE_ONLY_MODE;
+  return val !== "false" && val !== "0";
+}
+
 function buildTicketPayload(tcInput: {
   name: string;
   type: "donation" | "free" | "paid";
   quantity_total: number;
   price_cents?: number;
 }): CreateTicketClassPayload {
+  const freeOnly = isFreeOnlyMode();
   const ticket_class: CreateTicketClassPayload["ticket_class"] = {
     name: tcInput.name,
     quantity_total: tcInput.quantity_total,
-    free: true, // Forced free for testing
   };
 
-  // TODO: Re-enable donation / paid paths after tax testing is complete.
-  // if (tcInput.type === "donation") {
-  //   ticket_class.donation = true;
-  //   // Do not set free: true — Eventbrite returns DONATION_AND_FREE
-  // } else if (tcInput.type === "free") {
-  //   ticket_class.free = true;
-  // } else if (tcInput.type === "paid" && tcInput.price_cents != null) {
-  //   ticket_class.cost = `USD,${tcInput.price_cents}`;
-  // } else {
-  //   ticket_class.donation = true;
-  // }
+  if (freeOnly) {
+    ticket_class.free = true;
+  } else if (tcInput.type === "donation") {
+    ticket_class.donation = true;
+    // Do not set free: true — Eventbrite returns DONATION_AND_FREE
+  } else if (tcInput.type === "free") {
+    ticket_class.free = true;
+  } else if (tcInput.type === "paid" && tcInput.price_cents != null) {
+    ticket_class.cost = `USD,${tcInput.price_cents}`;
+  } else {
+    ticket_class.donation = true;
+  }
 
   return { ticket_class };
 }

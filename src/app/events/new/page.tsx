@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Alert from '@/components/Alert';
 
+const freeOnlyMode = process.env.NEXT_PUBLIC_FREE_ONLY_MODE !== 'false';
+
 function getNextMonday(hour: number): string {
   const now = new Date();
   const day = now.getDay(); // 0 Sun … 6 Sat
@@ -575,11 +577,21 @@ export default function NewEventPage() {
                 value={form.ticketType}
                 onChange={handleChange}
                 className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                disabled={freeOnlyMode}
               >
                 <option value="free">Free</option>
-                {/* donation and paid temporarily disabled for tax testing */}
+                {!freeOnlyMode && (
+                  <>
+                    <option value="donation">Donation</option>
+                    <option value="paid">Paid</option>
+                  </>
+                )}
               </select>
-              <p className="text-xs text-gray-500 mt-1">Donation/paid options disabled (free-only mode).</p>
+              <p className="text-xs text-gray-500 mt-1">
+                {freeOnlyMode
+                  ? 'Donation/paid options disabled (FREE_ONLY_MODE). Set NEXT_PUBLIC_FREE_ONLY_MODE=false (and FREE_ONLY_MODE=false) to re-enable.'
+                  : 'Donation and paid tickets available. Tax Settings may still be required in Eventbrite.'}
+              </p>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
