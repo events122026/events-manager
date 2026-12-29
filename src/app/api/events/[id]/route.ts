@@ -37,6 +37,7 @@ const updateSchema = z
     online_url: z.string().url().optional().or(z.literal("")),
     category_id: z.string().optional(),
     subcategory_id: z.string().optional(),
+    format_id: z.string().optional(),
     tags: z.array(z.string()).or(z.string()).optional(),
     imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
     venue: z
@@ -152,6 +153,7 @@ export async function PUT(
       online_url: data.online_url || undefined,
       category_id: data.category_id,
       subcategory_id: data.subcategory_id,
+      format_id: data.format_id,
       tags: Array.isArray(data.tags) ? data.tags : data.tags ? data.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
       venue: data.venue,
       lastSyncedAt: new Date().toISOString(),
@@ -221,6 +223,8 @@ export async function PUT(
         ebPayload.event.category_id = data.category_id || null;
       if (data.subcategory_id !== undefined)
         ebPayload.event.subcategory_id = data.subcategory_id || null;
+      if (data.format_id !== undefined)
+        ebPayload.event.format_id = data.format_id || null;
       if (logoId) ebPayload.event.logo_id = logoId;
 
       // Only call if we have something to update

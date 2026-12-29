@@ -111,8 +111,10 @@ Documentation-only checklist for going live (Phase 4 start; see `grok-plan.txt` 
 5. Confirm webhook delivery and HubSpot sync in a staging or production-like environment.
 
 **Known limitations:**
-- Tax Settings must be completed in the Eventbrite UI (per event).
+- **Temporary free-only mode** (as of 2026-12-29): Donation tickets are disabled in the dashboard. All events are created with free ticket classes to reduce tax-settings interaction during testing. Re-enable paid/donation later via the TODO in `buildTicketPayload`.
+- Tax Settings must be completed in the Eventbrite UI (per event). The free-only change does not eliminate this requirement.
 - Webhook signature verification is shared-secret only (no official HMAC documented by Eventbrite).
-- Some Eventbrite fields (tags, certain online settings) may still require dashboard follow-up after API create/update.
+- Some Eventbrite fields (tags, structured Online Event Page modules) may still require dashboard follow-up after API create/update. `format_id` (Event Type), category_id, and subcategory_id are now supported via API when provided.
+- Tags are stored locally only (public API does not support writing discovery tags).
 
 See also the existing webhook and Phase 3 notes above.

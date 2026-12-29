@@ -21,7 +21,7 @@ import { isAdminAuthorized } from "@/lib/auth";
 
 const ticketClassSchema = z.object({
   name: z.string().min(1).default("General Admission"),
-  type: z.enum(["donation", "free", "paid"]).default("donation"),
+  type: z.enum(["donation", "free", "paid"]).default("free"),
   quantity_total: z.number().int().positive().default(100),
   price_cents: z.number().int().nonnegative().optional(),
 });
@@ -39,6 +39,7 @@ const createSchema = z
     online_url: z.string().url().optional(),
     category_id: z.string().optional(),
     subcategory_id: z.string().optional(),
+    format_id: z.string().optional(),
     tags: z.array(z.string()).or(z.string()).optional(),
     imageData: z.string().optional(), // data URL; uploaded to Eventbrite when present
     venue: z
@@ -61,7 +62,10 @@ const createSchema = z
     }
   );
 
-/** Build Eventbrite ticket_class payload. Donation must NOT also set free. */
+/** Build Eventbrite ticket_class payload.
+ * TEMPORARY FREE-ONLY MODE (2026-12-29): donation tickets disabled for tax testing.
+ * Always create free tickets. Donation path commented with TODO to re-enable later.
+ */
 function buildTicketPayload(tcInput: {
   name: string;
   type: "donation" | "free" | "paid";
@@ -71,19 +75,20 @@ function buildTicketPayload(tcInput: {
   const ticket_class: CreateTicketClassPayload["ticket_class"] = {
     name: tcInput.name,
     quantity_total: tcInput.quantity_total,
+    free: true, // Forced free for testing
   };
 
-  if (tcInput.type === "donation") {
-    ticket_class.donation = true;
-    // Do not set free: true — Eventbrite returns DONATION_AND_FREE
-  } else if (tcInput.type === "free") {
-    ticket_class.free = true;
-  } else if (tcInput.type === "paid" && tcInput.price_cents != null) {
-    ticket_class.cost = `USD,${tcInput.price_cents}`;
-  } else {
-    // Fallback: donation-only (valid for publish)
-    ticket_class.donation = true;
-  }
+  // TODO: Re-enable donation / paid paths after tax testing is complete.
+  // if (tcInput.type === "donation") {
+  //   ticket_class.donation = true;
+  //   // Do not set free: true — Eventbrite returns DONATION_AND_FREE
+  // } else if (tcInput.type === "free") {
+  //   ticket_class.free = true;
+  // } else if (tcInput.type === "paid" && tcInput.price_cents != null) {
+  //   ticket_class.cost = `USD,${tcInput.price_cents}`;
+  // } else {
+  //   ticket_class.donation = true;
+  // }
 
   return { ticket_class };
 }
@@ -168,6 +173,7 @@ export async function POST(req: NextRequest) {
       online_url: data.online_url,
       category_id: data.category_id,
       subcategory_id: data.subcategory_id,
+      format_id: data.format_id,
       tags: Array.isArray(data.tags) ? data.tags : data.tags ? data.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
       eventbriteImageId: logoId,
       imageUrl,
@@ -196,16 +202,17 @@ export async function POST(req: NextRequest) {
         capacity: data.capacity,
         category_id: data.category_id,
         subcategory_id: data.subcategory_id,
+        format_id: data.format_id,
         ...(logoId ? { logo_id: logoId } : {}),
       },
     };
 
     const ebEvent = await eventbrite.createEvent(ebPayload);
 
-    // 3. Create ticket class (default donation if none provided)
+    // 3. Create ticket class (forced free in temporary free-only mode)
     const tcInput = data.ticketClass ?? {
       name: "General Admission",
-      type: "donation" as const,
+      type: "free" as const,
       quantity_total: 100,
     };
 

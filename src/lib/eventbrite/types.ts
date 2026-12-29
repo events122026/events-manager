@@ -47,6 +47,7 @@ export interface CreateEventbriteEventPayload {
     logo_id?: string;
     category_id?: string;
     subcategory_id?: string;
+    format_id?: string;
   };
 }
 
@@ -64,6 +65,7 @@ export interface UpdateEventbriteEventPayload {
     logo_id: string;
     category_id: string | null;
     subcategory_id: string | null;
+    format_id: string | null;
   }>;
 }
 

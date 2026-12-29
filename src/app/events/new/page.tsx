@@ -46,6 +46,7 @@ export default function NewEventPage() {
     online_url: 'https://discord.com/invite/kgEg647buC',
     category_id: '',
     subcategory_id: '',
+    format_id: '',
     tags: '',
     venueName: 'Azur Agency',
     venueAddress: '1632 N Louis Ln',
@@ -54,7 +55,7 @@ export default function NewEventPage() {
     venuePostalCode: '85712',
     venueCountry: 'United States',
     ticketName: 'General Admission',
-    ticketType: 'donation' as 'donation' | 'free' | 'paid',
+    ticketType: 'free' as 'donation' | 'free' | 'paid',
     ticketQuantity: '100',
     ticketPrice: '',
     imageData: '',
@@ -176,6 +177,7 @@ export default function NewEventPage() {
     }
     if (form.category_id.trim()) payload.category_id = form.category_id.trim();
     if (form.subcategory_id.trim()) payload.subcategory_id = form.subcategory_id.trim();
+    if (form.format_id.trim()) payload.format_id = form.format_id.trim();
     if (form.tags.trim()) payload.tags = form.tags.trim();
     if (form.imageData) payload.imageData = form.imageData;
 
@@ -362,6 +364,17 @@ export default function NewEventPage() {
         </div>
 
         <div>
+          <label className="block text-sm font-medium mb-1">Format ID (Event Type)</label>
+          <input
+            name="format_id"
+            value={form.format_id}
+            onChange={handleChange}
+            placeholder="e.g. 1 (Conference) — see Eventbrite formats"
+            className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
           <label className="block text-sm font-medium mb-1">Tags (comma-separated)</label>
           <input
             name="tags"
@@ -374,7 +387,7 @@ export default function NewEventPage() {
         </div>
 
         <div className="bg-blue-50 border-l-4 border-blue-400 p-3 text-sm text-blue-800 rounded">
-          <strong>Note:</strong> Some Eventbrite fields (category, subcategory, tags, online URL) may require additional setup or verification in the Eventbrite dashboard after API create/update. See the known limitations section in the README.
+          <strong>Note:</strong> Donation tickets are temporarily disabled (all events free) to simplify tax testing. Tax Settings may still be required in the Eventbrite UI. Category/subcategory/format IDs, tags, and online page content may require verification in the Eventbrite dashboard. See README for known limits.
         </div>
 
         <div>
@@ -474,17 +487,14 @@ export default function NewEventPage() {
                 name="ticketType"
                 value={form.ticketType}
                 onChange={handleChange}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+                disabled
+                className="w-full border border-gray-300 rounded px-3 py-2 bg-gray-100"
               >
-                <option value="donation">Donation (free entry)</option>
                 <option value="free">Free</option>
-                <option value="paid">Paid</option>
               </select>
-              {form.ticketType === 'donation' && (
-                <p className="text-xs text-gray-500 mt-1">
-                  Attendees can optionally donate; entry itself is free. Currency is always USD.
-                </p>
-              )}
+              <p className="text-xs text-amber-700 mt-1">
+                Donation tickets temporarily disabled for testing; all events are free. Tax Settings may still be required in Eventbrite UI.
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
