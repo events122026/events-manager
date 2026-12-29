@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import type { LocalEvent } from '@/lib/types/event';
+import Alert from '@/components/Alert';
 
 type StatusFilter = 'all' | 'draft' | 'live' | 'canceled';
 
@@ -124,29 +125,26 @@ export default function Home() {
       </div>
 
       {loading && <p>Loading events...</p>}
-      {error && (
-        <div className="text-red-600 mb-4 p-3 bg-red-50 rounded">
-          <p>Error: {error}</p>
-          {taxManageUrl && (
-            <a
-              href={taxManageUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium"
-            >
-              Finalize Tax Settings on Eventbrite ↗
-            </a>
-          )}
-          {error.toLowerCase().includes('unauthorized') && (
-            <p className="mt-2">
-              <Link href="/login" className="text-blue-600 hover:underline font-medium">
-                Go to login
-              </Link>
-            </p>
-          )}
-        </div>
-      )}
-      {message && <p className="text-green-600 mb-4 p-3 bg-green-50 rounded">{message}</p>}
+      <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0}>
+        {taxManageUrl && (
+          <a
+            href={taxManageUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium"
+          >
+            Finalize Tax Settings on Eventbrite ↗
+          </a>
+        )}
+        {error?.toLowerCase().includes('unauthorized') && (
+          <p className="mt-2">
+            <Link href="/login" className="text-blue-600 hover:underline font-medium">
+              Go to login
+            </Link>
+          </p>
+        )}
+      </Alert>
+      <Alert type="success" message={message} onDismiss={() => setMessage(null)} />
       {!loading && !error && events.filter((e) => e.status !== 'deleted').length === 0 && (
         <p>No events yet. Create one to get started.</p>
       )}
@@ -301,6 +299,12 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      <footer className="mt-8 text-center text-xs text-gray-500">
+        <a href="/api/health" target="_blank" rel="noopener noreferrer" className="hover:underline">
+          Health check
+        </a>
+      </footer>
     </div>
   );
 }
