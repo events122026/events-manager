@@ -76,11 +76,12 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - Basic end-to-end outline: see `scripts/e2e-outline.md`
 - Lightweight runnable verification script: `scripts/e2e-verify.mjs` (`node scripts/e2e-verify.mjs` for dry-run, `--real` to hit the API)
 - Frontend success/error feedback via reusable `Alert` component (role/aria-live, keyboard dismiss via Escape, errors never auto-hide)
-- Optional `GET /api/health` endpoint
+- Optional `GET /api/health` endpoint (expanded readiness checks: presence of key env vars including FREE_ONLY_MODE; returns `{ ok, status, ready, checks, timestamp }` — never secret values)
 - Temporary free-only ticket mode + dynamic category/subcategory/format lookups
-- Lightweight unit test for free-only ticket payload (`scripts/ticket-payload.test.mjs`; run with `npm run test:unit` or `node --test scripts/ticket-payload.test.mjs`)
-- Lightweight unit test for `withRetry` helper (`scripts/retry.test.mjs`; covers success, 5xx/429/network retries, exhaustion, non-retryable 4xx; run with `npm run test:unit`)
-- Lightweight unit test for `escapeHtml` helper (`scripts/escape-html.test.mjs`; covers special characters, safe strings, empty/nullish, realistic event name+URL; run with `npm run test:unit`)
+- Lightweight unit tests covered by `npm run test:unit`:
+  - free-only ticket payload (`scripts/ticket-payload.test.mjs`)
+  - `withRetry` helper (`scripts/retry.test.mjs`; success, 5xx/429/network retries, exhaustion, non-retryable 4xx)
+  - `escapeHtml` helper (`scripts/escape-html.test.mjs`; special characters, safe strings, empty/nullish, realistic event name+URL)
 
 **Still optional / future:**
 - Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
