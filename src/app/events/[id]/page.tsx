@@ -313,6 +313,39 @@ export default function EditEventPage() {
     }
   };
 
+  const handleSync = async () => {
+    setSaving(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/events/${id}/sync-from-eventbrite`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || data.message || 'Sync failed');
+      const ev = data.event as LocalEvent;
+      setEvent(ev);
+      // Refresh form fields from synced data
+      const toLocalInput = (iso: string) => {
+        const d = new Date(iso);
+        const pad = (n: number) => n.toString().padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      };
+      setForm((prev) => ({
+        ...prev,
+        title: ev.title,
+        description: ev.description || '',
+        start: toLocalInput(ev.start),
+        end: toLocalInput(ev.end),
+        timezone: ev.timezone || prev.timezone,
+      }));
+      if (ev.imageUrl) setImagePreview(ev.imageUrl);
+      setMessage(data.message || 'Refreshed from Eventbrite');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handlePublish = async () => {
     if (!window.confirm('Publish this event on Eventbrite?')) return;
     setSaving(true);
@@ -621,7 +654,7 @@ export default function EditEventPage() {
         </div>
 
         <div className="bg-blue-50 border-l-4 border-blue-400 p-3 text-sm text-blue-800 rounded">
-          <strong>Note:</strong> Donation tickets are temporarily disabled (all events free) to simplify tax testing. Tax Settings, discovery tags, and structured Online Event Page modules remain UI-only in Eventbrite.
+          <strong>Note:</strong> Dashboard is the source of truth for create. Use the Refresh from Eventbrite button to pull back status/dates/name after Eventbrite-side edits. Donation tickets are temporarily disabled (all events free) to simplify tax testing. Tax Settings, discovery tags, and structured Online Event Page modules remain UI-only in Eventbrite.
         </div>
 
         <div>
@@ -781,6 +814,17 @@ export default function EditEventPage() {
           >
             {saving ? 'Saving...' : 'Update Event'}
           </button>
+          {event.eventbriteId && (
+            <button
+              type="button"
+              onClick={handleSync}
+              disabled={saving}
+              className="bg-indigo-600 text-white px-6 py-2 rounded hover:bg-indigo-700 disabled:opacity-50"
+              title="Pull latest status, dates, name, and image from Eventbrite"
+            >
+              Refresh from Eventbrite
+            </button>
+          )}
           {event.status === 'draft' && event.eventbriteId && (
             <button
               type="button"

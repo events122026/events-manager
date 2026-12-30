@@ -30,6 +30,8 @@ export interface LocalEvent {
   subcategory_id?: string;
   format_id?: string;
   tags?: string[];
+  /** Public Eventbrite event URL after publish / sync */
+  eventbriteUrl?: string;
   /** @deprecated Prefer eventbriteImageId after upload; may still hold data URL for preview */
   imageData?: string;
   /** Eventbrite media image id (logo_id) after successful upload */

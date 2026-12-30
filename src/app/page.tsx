@@ -84,6 +84,26 @@ export default function Home() {
     }
   };
 
+  const handleSync = async (id: string) => {
+    setActionLoading(id);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/events/${id}/sync-from-eventbrite`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || data.message || 'Sync failed');
+      setMessage(data.message || 'Refreshed from Eventbrite');
+      await loadEvents();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const handleAction = async (id: string, action: 'cancel' | 'delete') => {
     setActionLoading(id);
     setError(null);
@@ -231,6 +251,16 @@ export default function Home() {
                             >
                               View
                             </a>
+                          )}
+                          {event.eventbriteId && (
+                            <button
+                              onClick={() => handleSync(event.id)}
+                              disabled={isBusy}
+                              className="text-indigo-600 hover:underline disabled:opacity-50"
+                              title="Pull latest status, dates, name, and image from Eventbrite"
+                            >
+                              Refresh
+                            </button>
                           )}
                           {event.eventbriteId && (
                             <a

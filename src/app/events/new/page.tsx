@@ -471,7 +471,7 @@ export default function NewEventPage() {
         </div>
 
         <div className="bg-blue-50 border-l-4 border-blue-400 p-3 text-sm text-blue-800 rounded">
-          <strong>Note:</strong> Donation tickets are temporarily disabled (all events free) to simplify tax testing. Tax Settings, discovery tags, and structured Online Event Page modules remain UI-only in Eventbrite. Category/subcategory/format now use dropdowns when lookups succeed.
+          <strong>Note:</strong> Dashboard is the source of truth for create. After publishing, use Refresh from Eventbrite (on list/edit) to pull back status/dates/name if you edit on Eventbrite. Donation tickets are temporarily disabled (all events free) to simplify tax testing. Tax Settings, discovery tags, and structured Online Event Page modules remain UI-only in Eventbrite. Category/subcategory/format now use dropdowns when lookups succeed.
         </div>
 
         <div>
