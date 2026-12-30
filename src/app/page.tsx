@@ -265,7 +265,7 @@ export default function Home() {
                               className="text-indigo-600 hover:underline disabled:opacity-50"
                               title="Pull latest status, dates, name, and image from Eventbrite"
                             >
-                              Refresh
+                              {isBusy ? 'Refreshing…' : 'Refresh'}
                             </button>
                           )}
                           {event.eventbriteId && (
