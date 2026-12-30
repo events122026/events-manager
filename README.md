@@ -84,6 +84,12 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
   - `escapeHtml` helper (`scripts/escape-html.test.mjs`; special characters, safe strings, empty/nullish, realistic event name+URL)
 - Minimal CI: `.github/workflows/unit-tests.yml` runs `npm ci` + `npm run test:unit` + `npm run typecheck` on pull requests and pushes to `main` (Node 20, pure checks, no secrets)
 
+**Local verification (pure checks, no secrets or external services):**
+- Unit tests: `npm run test:unit`
+- Typecheck: `npm run typecheck`
+- CI (`.github/workflows/unit-tests.yml`) runs both on every pull request and on pushes to `main`
+- End-to-end verification: `node scripts/e2e-verify.mjs` (dry-run by default) or `node scripts/e2e-verify.mjs --real` (hits the live API; requires credentials)
+
 **Still optional / future:**
 - Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
 - IP allow-list for the webhook endpoint
