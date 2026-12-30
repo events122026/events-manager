@@ -16,6 +16,7 @@
  *
  * Never commit real secrets. Source them from the environment or .env.local.
  * See scripts/e2e-outline.md for the full manual outline and expected payloads.
+ * Note: Refresh from Eventbrite (POST /api/events/$EVENT_ID/sync-from-eventbrite) can be tested manually after create/publish.
  */
 
 import { parseArgs } from "node:util";
