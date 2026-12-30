@@ -6,22 +6,29 @@ import { NextResponse } from 'next/server';
  * Public — no auth required so it can be used for basic monitoring / debugging.
  */
 export async function GET() {
-  const checks = {
+  const checks: Record<string, boolean> = {
     eventbrite: Boolean(process.env.EVENTBRITE_PRIVATE_TOKEN),
+    eventbriteOrg: Boolean(process.env.EVENTBRITE_ORGANIZATION_ID),
     hubspot: Boolean(process.env.HUBSPOT_ACCESS_TOKEN || process.env.HUBSPOT_API_KEY),
     resend: Boolean(process.env.RESEND_API_KEY),
     adminSecret: Boolean(process.env.ADMIN_API_SECRET),
+    freeOnlyMode: process.env.FREE_ONLY_MODE !== undefined || process.env.NEXT_PUBLIC_FREE_ONLY_MODE !== undefined,
+    webhookSecret: Boolean(process.env.EVENTBRITE_WEBHOOK_SECRET), // optional
   };
 
-  const ready = checks.eventbrite && checks.adminSecret; // minimal for core dashboard
+  // Core readiness: Eventbrite + admin secret are required for the dashboard to function.
+  // Others are optional (HubSpot, Resend, webhook secret) or informational (FREE_ONLY_MODE).
+  const ok = checks.eventbrite && checks.adminSecret;
 
   return NextResponse.json(
     {
-      status: ready ? 'ok' : 'degraded',
-      ready,
+      ok,
+      status: ok ? 'ok' : 'degraded',
+      ready: ok,
       checks,
+      // version optional / not injected at build time to keep changes minimal
       timestamp: new Date().toISOString(),
     },
-    { status: ready ? 200 : 503 }
+    { status: ok ? 200 : 503 }
   );
 }
