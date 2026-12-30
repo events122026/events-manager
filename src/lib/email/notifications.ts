@@ -19,8 +19,10 @@ export interface NotificationContext {
   cancellationReason?: string;
 }
 
-function escapeHtml(s: string): string {
-  return s
+/** Escape special HTML characters. Nullish inputs become empty string. */
+export function escapeHtml(s: string | null | undefined): string {
+  if (s == null) return "";
+  return String(s)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
