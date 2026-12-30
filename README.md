@@ -65,7 +65,7 @@ The webhook endpoint (`POST /api/webhooks/eventbrite`) supports an optional shar
 
 See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts` for implementation notes.
 
-### Phase 3 Hardening Status (as of 2026-12-29)
+### Phase 3 Hardening Status (as of 2026-12-30)
 
 **Done on main:**
 - Proper `escapeHtml` in email notifications (`src/lib/email/notifications.ts`)
@@ -82,6 +82,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
   - free-only ticket payload (`scripts/ticket-payload.test.mjs`)
   - `withRetry` helper (`scripts/retry.test.mjs`; success, 5xx/429/network retries, exhaustion, non-retryable 4xx)
   - `escapeHtml` helper (`scripts/escape-html.test.mjs`; special characters, safe strings, empty/nullish, realistic event name+URL)
+- Minimal CI: `.github/workflows/unit-tests.yml` runs `npm ci` + `npm run test:unit` on pull requests and pushes to `main` (Node 20, pure tests, no secrets)
 
 **Still optional / future:**
 - Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
