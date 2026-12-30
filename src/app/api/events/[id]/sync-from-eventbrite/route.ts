@@ -10,18 +10,9 @@ import * as eventbrite from "@/lib/eventbrite/service";
 import { getLocalEvent, updateLocalEvent } from "@/lib/firestore/events";
 import { isAdminAuthorized } from "@/lib/auth";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
-import type { EventStatus } from "@/lib/types/event";
+import { mapEventFromEventbrite } from "@/lib/eventbrite/mapping";
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-function mapStatus(ebStatus?: string): EventStatus {
-  const s = (ebStatus || "").toLowerCase();
-  if (s === "live" || s === "started" || s === "ended" || s === "completed") return "live";
-  if (s === "canceled" || s === "cancelled") return "canceled";
-  if (s === "draft") return "draft";
-  // Fallback: treat unknown as live if it was published, else draft
-  return s ? "live" : "draft";
-}
 
 export async function POST(req: NextRequest, context: RouteContext) {
   if (!isAdminAuthorized(req)) {
@@ -45,27 +36,10 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     const eb = await eventbrite.getEvent(local.eventbriteId);
 
-    const status = mapStatus(eb.status);
-    const title = eb.name?.text || eb.name?.html || local.title;
-    const description = eb.description?.text || eb.description?.html || local.description;
-    const start = eb.start?.utc || eb.start?.local || local.start;
-    const end = eb.end?.utc || eb.end?.local || local.end;
-    const timezone = eb.start?.timezone || local.timezone;
-
-    const logoId = eb.logo_id || eb.logo?.id || local.eventbriteImageId;
-    const imageUrl = eb.logo?.url || eb.logo?.original?.url || local.imageUrl;
-    const eventbriteUrl = eb.url || local.eventbriteUrl;
+    const mapped = mapEventFromEventbrite(eb, local);
 
     const updated = await updateLocalEvent(id, {
-      status,
-      title,
-      description,
-      start,
-      end,
-      timezone,
-      eventbriteImageId: logoId,
-      imageUrl,
-      eventbriteUrl,
+      ...mapped,
       lastSyncedAt: new Date().toISOString(),
     });
 

@@ -82,6 +82,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
   - free-only ticket payload (`scripts/ticket-payload.test.mjs`)
   - `withRetry` helper (`scripts/retry.test.mjs`; success, 5xx/429/network retries, exhaustion, non-retryable 4xx)
   - `escapeHtml` helper (`scripts/escape-html.test.mjs`; special characters, safe strings, empty/nullish, realistic event name+URL)
+  - Eventbrite → local mapping for Refresh (`scripts/sync-mapping.test.mjs`; status variants draft/live/canceled/cancelled, date utc/local fallback, missing optional logo/URL)
 - Minimal CI: `.github/workflows/unit-tests.yml` runs `npm ci` + `npm run test:unit` + `npm run typecheck` on pull requests and pushes to `main` (Node 20, pure checks, no secrets)
 
 **Local verification (pure checks, no secrets or external services):**

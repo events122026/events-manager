@@ -21,7 +21,7 @@
     "typecheck": "tsc --noEmit",
     "e2e": "node scripts/e2e-verify.mjs",
     "e2e:real": "node scripts/e2e-verify.mjs --real",
-    "test:unit": "node --test scripts/ticket-payload.test.mjs scripts/retry.test.mjs scripts/escape-html.test.mjs"
+    "test:unit": "node --test scripts/ticket-payload.test.mjs scripts/retry.test.mjs scripts/escape-html.test.mjs scripts/sync-mapping.test.mjs"
   },
   "dependencies": {
     "@google-cloud/firestore": "^9.4.1",
