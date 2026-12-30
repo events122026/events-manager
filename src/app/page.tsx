@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import type { LocalEvent } from '@/lib/types/event';
 import Alert from '@/components/Alert';
+import { formatRelativeTime } from '@/lib/relative-time';
 
 type StatusFilter = 'all' | 'draft' | 'live' | 'canceled';
 
@@ -226,6 +227,11 @@ export default function Home() {
                           >
                             {event.status}
                           </span>
+                          {event.lastSyncedAt && (
+                            <div className="text-xs text-gray-500 mt-1">
+                              Synced {formatRelativeTime(event.lastSyncedAt)}
+                            </div>
+                          )}
                         </td>
                         <td className="p-3 text-sm whitespace-nowrap">{new Date(event.start).toLocaleString()}</td>
                         <td className="p-3 font-mono text-xs">{event.eventbriteId || '—'}</td>

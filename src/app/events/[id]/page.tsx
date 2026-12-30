@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Alert from '@/components/Alert';
+import { formatRelativeTime } from '@/lib/relative-time';
 
 const freeOnlyMode = process.env.NEXT_PUBLIC_FREE_ONLY_MODE !== 'false';
 import type { LocalEvent } from '@/lib/types/event';
@@ -399,10 +400,18 @@ export default function EditEventPage() {
         ← Back to list
       </Link>
       <h1 className="text-2xl font-bold mb-1">Edit Event</h1>
-      <p className="text-sm text-gray-600 mb-4">
+      <p className="text-sm text-gray-600 mb-1">
         Status: <span className="font-medium">{event.status}</span>
         {event.eventbriteId && ` · Eventbrite ID: ${event.eventbriteId}`}
       </p>
+      {event.lastSyncedAt ? (
+        <p className="text-xs text-gray-500 mb-4">
+          Last synced from Eventbrite: {formatRelativeTime(event.lastSyncedAt)}
+          <span className="text-gray-400"> ({new Date(event.lastSyncedAt).toLocaleString()})</span>
+        </p>
+      ) : (
+        <div className="mb-4" />
+      )}
 
       {event.status === 'live' && event.eventbriteId && (
         <a
@@ -654,7 +663,7 @@ export default function EditEventPage() {
         </div>
 
         <div className="bg-blue-50 border-l-4 border-blue-400 p-3 text-sm text-blue-800 rounded">
-          <strong>Note:</strong> Dashboard is the source of truth for create. Use the Refresh from Eventbrite button to pull back status/dates/name after Eventbrite-side edits. Donation tickets are temporarily disabled (all events free) to simplify tax testing. Tax Settings, discovery tags, and structured Online Event Page modules remain UI-only in Eventbrite.
+          <strong>Note:</strong> Dashboard is the source of truth for create. Use the Refresh from Eventbrite button to pull back status/dates/name after Eventbrite-side edits (stores and displays last synced time). Donation tickets are temporarily disabled (all events free) to simplify tax testing. Tax Settings, discovery tags, and structured Online Event Page modules remain UI-only in Eventbrite.
         </div>
 
         <div>
