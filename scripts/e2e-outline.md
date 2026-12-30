@@ -112,6 +112,23 @@ curl "$BASE/api/events" -H "Authorization: Bearer $ADMIN_API_SECRET"
 
 Optional: delete via `DELETE /api/events/$EVENT_ID` if implemented and desired.
 
+## Optional: Refresh from Eventbrite
+
+After create/publish (and optionally after making changes directly in the Eventbrite UI), pull the latest data back into the local event:
+
+```bash
+curl -X POST "$BASE/api/events/$EVENT_ID/sync-from-eventbrite" \
+  -H "Authorization: Bearer $ADMIN_API_SECRET"
+```
+
+**What it pulls:** status, dates, name, description, logo/image, and public URL.
+
+**lastSyncedAt:** A successful call stores `lastSyncedAt`. The UI then shows “Synced … ago” under the status on the list page and “Last synced from Eventbrite: …” near the header on the edit page.
+
+**Known limitation:** Tags and structured Online Event Page remain UI-only (not written or read via this sync path).
+
+See also the Refresh button on the events list and edit pages, and README known-limitations.
+
 ## Notes
 
 - All timestamps must be ISO with offset; start < end is enforced.
@@ -120,7 +137,7 @@ Optional: delete via `DELETE /api/events/$EVENT_ID` if implemented and desired.
 - No secrets are hard-coded above. Source them from environment.
 - For full live testing, human must complete Eventbrite Tax Settings and confirm webhook delivery to HubSpot.
 
-Reference: Phase 3 hardening plan, issue #29 (webhook docs), issue #30.
+Reference: Phase 3 hardening plan, issue #29 (webhook docs), issue #30, issue #63 (Refresh route), issue #67 (lastSyncedAt).
 
 ## Runnable verification script
 
@@ -146,5 +163,7 @@ The script:
 - Logs each step with clear success / warning / error markers.
 - Never commits or hard-codes secrets.
 - Expects the known tax-settings limitation on publish (see above).
+
+Note: Refresh from Eventbrite (`POST /api/events/$EVENT_ID/sync-from-eventbrite`) can be tested manually after create/publish; see the optional section above.
 
 Keep the server running (`npm run dev` or deployed) before using `--real`.
