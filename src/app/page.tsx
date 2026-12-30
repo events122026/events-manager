@@ -61,7 +61,7 @@ export default function Home() {
 
   const handlePublish = async (id: string) => {
     if (!window.confirm('Publish this event on Eventbrite?')) return;
-    setActionLoading(id);
+    setActionLoading(`${id}:publish`);
     setError(null);
     setMessage(null);
     setTaxManageUrl(null);
@@ -86,7 +86,7 @@ export default function Home() {
   };
 
   const handleSync = async (id: string) => {
-    setActionLoading(id);
+    setActionLoading(`${id}:sync`);
     setError(null);
     setMessage(null);
     try {
@@ -106,7 +106,7 @@ export default function Home() {
   };
 
   const handleAction = async (id: string, action: 'cancel' | 'delete') => {
-    setActionLoading(id);
+    setActionLoading(`${id}:${action}`);
     setError(null);
     setMessage(null);
     try {
@@ -208,7 +208,7 @@ export default function Home() {
                 </thead>
                 <tbody>
                   {filteredEvents.map((event) => {
-                    const isBusy = actionLoading === event.id;
+                    const isBusy = actionLoading?.startsWith(`${event.id}:`) ?? false;
                     const canCancel = event.status === 'live' || event.status === 'draft';
                     return (
                       <tr key={event.id} className="hover:bg-gray-50 border-b border-gray-100 last:border-b-0">
@@ -245,7 +245,7 @@ export default function Home() {
                               disabled={isBusy}
                               className="text-purple-600 hover:underline disabled:opacity-50"
                             >
-                              Publish
+                              {actionLoading === `${event.id}:publish` ? 'Publishing…' : 'Publish'}
                             </button>
                           )}
                           {event.status === 'live' && event.eventbriteId && (
@@ -265,7 +265,7 @@ export default function Home() {
                               className="text-indigo-600 hover:underline disabled:opacity-50"
                               title="Pull latest status, dates, name, and image from Eventbrite"
                             >
-                              {isBusy ? 'Refreshing…' : 'Refresh'}
+                              {actionLoading === `${event.id}:sync` ? 'Refreshing…' : 'Refresh'}
                             </button>
                           )}
                           {event.eventbriteId && (
@@ -285,7 +285,7 @@ export default function Home() {
                               disabled={isBusy}
                               className="text-orange-600 hover:underline disabled:opacity-50"
                             >
-                              Cancel
+                              {actionLoading === `${event.id}:cancel` ? 'Canceling…' : 'Cancel'}
                             </button>
                           )}
                           <button
@@ -293,7 +293,7 @@ export default function Home() {
                             disabled={isBusy}
                             className="text-red-600 hover:underline disabled:opacity-50"
                           >
-                            Delete
+                            {actionLoading === `${event.id}:delete` ? 'Deleting…' : 'Delete'}
                           </button>
                         </td>
                       </tr>
@@ -329,7 +329,13 @@ export default function Home() {
                 disabled={!!actionLoading}
                 className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
               >
-                {actionLoading ? 'Working...' : confirm.action === 'cancel' ? 'Cancel Event' : 'Delete Event'}
+                {actionLoading?.endsWith(':cancel')
+                  ? 'Canceling…'
+                  : actionLoading?.endsWith(':delete')
+                  ? 'Deleting…'
+                  : confirm.action === 'cancel'
+                  ? 'Cancel Event'
+                  : 'Delete Event'}
               </button>
             </div>
           </div>
