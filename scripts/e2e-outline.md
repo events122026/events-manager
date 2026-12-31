@@ -142,7 +142,7 @@ See also the Refresh button on the events list and edit pages, and README known-
 - Tags and category/subcategory are mapped where the Eventbrite API accepts them.
 - No secrets are hard-coded above. Source them from environment.
 - For full live testing, human must complete Eventbrite Tax Settings and confirm webhook delivery to HubSpot.
-- Optional UI verification for action buttons: while Publish / Cancel / Delete / Refresh is in progress, the button label should change to the specific loading text (Publishing… / Canceling… / Deleting… / Refreshing…) and the button sets `aria-busy="true"` so screen readers can announce the busy state. See #73 / #77.
+- Optional UI verification for action buttons: while Publish / Cancel / Delete / Refresh is in progress, the button label should change to the specific loading text (Publishing… / Canceling… / Deleting… / Refreshing…), the button sets `aria-busy="true"` so screen readers can announce the busy state, and the button is disabled (native disabled + aria-disabled) while busy. See #73 / #77 / #80.
 
 Reference: Phase 3 hardening plan, issue #29 (webhook docs), issue #30, issue #63 (Refresh route), issue #67 (lastSyncedAt), issue #73 (consistent loading text), issue #77 (aria-busy).
 
