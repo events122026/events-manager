@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import type { LocalEvent } from '@/lib/types/event';
 import Alert from '@/components/Alert';
+import ActionButton from '@/components/ActionButton';
 import { formatRelativeTime } from '@/lib/relative-time';
 
 type StatusFilter = 'all' | 'draft' | 'live' | 'canceled';
@@ -240,15 +241,15 @@ export default function Home() {
                             Edit
                           </Link>
                           {event.status === 'draft' && event.eventbriteId && (
-                            <button
+                            <ActionButton
                               onClick={() => handlePublish(event.id)}
+                              isLoading={actionLoading === `${event.id}:publish`}
+                              loadingLabel="Publishing…"
                               disabled={isBusy}
-                              aria-disabled={isBusy}
-                              aria-busy={actionLoading === `${event.id}:publish`}
                               className="text-purple-600 hover:underline disabled:opacity-50"
                             >
-                              {actionLoading === `${event.id}:publish` ? 'Publishing…' : 'Publish'}
-                            </button>
+                              Publish
+                            </ActionButton>
                           )}
                           {event.status === 'live' && event.eventbriteId && (
                             <a
@@ -261,16 +262,16 @@ export default function Home() {
                             </a>
                           )}
                           {event.eventbriteId && (
-                            <button
+                            <ActionButton
                               onClick={() => handleSync(event.id)}
+                              isLoading={actionLoading === `${event.id}:sync`}
+                              loadingLabel="Refreshing…"
                               disabled={isBusy}
-                              aria-disabled={isBusy}
-                              aria-busy={actionLoading === `${event.id}:sync`}
                               className="text-indigo-600 hover:underline disabled:opacity-50"
                               title="Pull latest status, dates, name, and image from Eventbrite"
                             >
-                              {actionLoading === `${event.id}:sync` ? 'Refreshing…' : 'Refresh'}
-                            </button>
+                              Refresh
+                            </ActionButton>
                           )}
                           {event.eventbriteId && (
                             <a
@@ -284,25 +285,25 @@ export default function Home() {
                             </a>
                           )}
                           {canCancel && (
-                            <button
+                            <ActionButton
                               onClick={() => setConfirm({ id: event.id, action: 'cancel', title: event.title })}
+                              isLoading={actionLoading === `${event.id}:cancel`}
+                              loadingLabel="Canceling…"
                               disabled={isBusy}
-                              aria-disabled={isBusy}
-                              aria-busy={actionLoading === `${event.id}:cancel`}
                               className="text-orange-600 hover:underline disabled:opacity-50"
                             >
-                              {actionLoading === `${event.id}:cancel` ? 'Canceling…' : 'Cancel'}
-                            </button>
+                              Cancel
+                            </ActionButton>
                           )}
-                          <button
+                          <ActionButton
                             onClick={() => setConfirm({ id: event.id, action: 'delete', title: event.title })}
+                            isLoading={actionLoading === `${event.id}:delete`}
+                            loadingLabel="Deleting…"
                             disabled={isBusy}
-                            aria-disabled={isBusy}
-                            aria-busy={actionLoading === `${event.id}:delete`}
                             className="text-red-600 hover:underline disabled:opacity-50"
                           >
-                            {actionLoading === `${event.id}:delete` ? 'Deleting…' : 'Delete'}
-                          </button>
+                            Delete
+                          </ActionButton>
                         </td>
                       </tr>
                     );
@@ -332,21 +333,22 @@ export default function Home() {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 onClick={() => handleAction(confirm.id, confirm.action)}
-                disabled={!!actionLoading}
-                aria-disabled={!!actionLoading}
-                aria-busy={!!actionLoading}
+                isLoading={!!actionLoading}
+                loadingLabel={
+                  actionLoading?.endsWith(':cancel')
+                    ? 'Canceling…'
+                    : actionLoading?.endsWith(':delete')
+                    ? 'Deleting…'
+                    : confirm.action === 'cancel'
+                    ? 'Cancel Event'
+                    : 'Delete Event'
+                }
                 className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
               >
-                {actionLoading?.endsWith(':cancel')
-                  ? 'Canceling…'
-                  : actionLoading?.endsWith(':delete')
-                  ? 'Deleting…'
-                  : confirm.action === 'cancel'
-                  ? 'Cancel Event'
-                  : 'Delete Event'}
-              </button>
+                {confirm.action === 'cancel' ? 'Cancel Event' : 'Delete Event'}
+              </ActionButton>
             </div>
           </div>
         </div>

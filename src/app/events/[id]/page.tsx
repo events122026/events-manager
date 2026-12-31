@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Alert from '@/components/Alert';
+import ActionButton from '@/components/ActionButton';
 import { formatRelativeTime } from '@/lib/relative-time';
 
 const freeOnlyMode = process.env.NEXT_PUBLIC_FREE_ONLY_MODE !== 'false';
@@ -712,40 +713,40 @@ export default function EditEventPage() {
             {busyAction === 'update' ? 'Saving...' : 'Update Event'}
           </button>
           {event.eventbriteId && (
-            <button
+            <ActionButton
               type="button"
               onClick={handleSync}
+              isLoading={busyAction === 'sync'}
+              loadingLabel="Refreshing…"
               disabled={saving}
-              aria-disabled={saving}
-              aria-busy={busyAction === 'sync'}
               className="bg-indigo-600 text-white px-6 py-2 rounded hover:bg-indigo-700 disabled:opacity-50"
               title="Pull latest status, dates, name, and image from Eventbrite"
             >
-              {busyAction === 'sync' ? 'Refreshing…' : 'Refresh from Eventbrite'}
-            </button>
+              Refresh from Eventbrite
+            </ActionButton>
           )}
           {event.status === 'draft' && event.eventbriteId && (
-            <button
+            <ActionButton
               type="button"
               onClick={handlePublish}
+              isLoading={busyAction === 'publish'}
+              loadingLabel="Publishing…"
               disabled={saving}
-              aria-disabled={saving}
-              aria-busy={busyAction === 'publish'}
               className="bg-purple-600 text-white px-6 py-2 rounded hover:bg-purple-700 disabled:opacity-50"
             >
-              {busyAction === 'publish' ? 'Publishing…' : 'Publish'}
-            </button>
+              Publish
+            </ActionButton>
           )}
-          <button
+          <ActionButton
             type="button"
             onClick={() => setShowDeleteConfirm(true)}
+            isLoading={busyAction === 'delete'}
+            loadingLabel="Deleting…"
             disabled={saving}
-              aria-disabled={saving}
-            aria-busy={busyAction === 'delete'}
             className="bg-red-600 text-white px-6 py-2 rounded hover:bg-red-700 disabled:opacity-50"
           >
-            {busyAction === 'delete' ? 'Deleting…' : 'Delete'}
-          </button>
+            Delete
+          </ActionButton>
         </div>
       </form>
 
@@ -763,15 +764,15 @@ export default function EditEventPage() {
               >
                 Cancel
               </button>
-              <button
+              <ActionButton
                 onClick={handleDelete}
+                isLoading={busyAction === 'delete'}
+                loadingLabel="Deleting…"
                 disabled={saving}
-              aria-disabled={saving}
-                aria-busy={busyAction === 'delete'}
                 className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
               >
-                {busyAction === 'delete' ? 'Deleting…' : 'Delete Event'}
-              </button>
+                Delete Event
+              </ActionButton>
             </div>
           </div>
         </div>
