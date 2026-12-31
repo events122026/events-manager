@@ -133,7 +133,7 @@ curl -X POST "$BASE/api/events/$EVENT_ID/sync-from-eventbrite" \
 
 Optional UI: while Refresh is in progress, confirm the button label changes to “Refreshing…”.
 
-The runnable script supports this via the optional `--with-refresh` flag (default off). It calls the same endpoint after a successful create (and after publish, or after update if `--skip-publish`). Soft-fails are logged only and do not fail the overall run.
+The runnable script supports this via the optional `--with-refresh` flag (default off). It calls the same endpoint after a successful create (and after publish, or after update if `--skip-publish`). Soft-fails are logged only and do not fail the overall run. On success it also does a soft follow-up GET and logs whether `lastSyncedAt` is present and recent (warning only if missing or stale).
 
 See also the Refresh button on the events list and edit pages, and README known-limitations.
 
@@ -183,7 +183,7 @@ node scripts/e2e-verify.mjs --real --with-refresh
 The script:
 - Checks required/optional env vars and warns if missing.
 - Performs create → optional publish → update → cancel → list against the local API routes.
-- With `--with-refresh` (default off): additionally calls `POST /api/events/$EVENT_ID/sync-from-eventbrite` after create (and after publish, or after update if `--skip-publish`). Logs success or soft-fail warning; does not fail the overall run.
+- With `--with-refresh` (default off): additionally calls `POST /api/events/$EVENT_ID/sync-from-eventbrite` after create (and after publish, or after update if `--skip-publish`). Logs success or soft-fail warning; does not fail the overall run. On success also soft-verifies `lastSyncedAt` via GET (present and recent; warning only).
 - Logs each step with clear success / warning / error markers.
 - Never commits or hard-codes secrets.
 - Expects the known tax-settings limitation on publish (see above).

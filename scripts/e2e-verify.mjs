@@ -18,6 +18,7 @@
  * Never commit real secrets. Source them from the environment or .env.local.
  * See scripts/e2e-outline.md for the full manual outline and expected payloads.
  * Note: --with-refresh (default off) calls POST /api/events/$EVENT_ID/sync-from-eventbrite after create (and after publish, or after update if --skip-publish). Soft-fails are logged only.
+ * On success it also does a soft follow-up GET and logs whether lastSyncedAt is present and recent (warning only).
  */
 
 import { parseArgs } from "node:util";
@@ -39,7 +40,7 @@ Usage: node scripts/e2e-verify.mjs [options]
 Options:
   --real           Perform real API calls (default is dry-run)
   --skip-publish   Skip the publish step even in --real mode
-  --with-refresh   After create (and publish, or update if --skip-publish), call POST /api/events/$EVENT_ID/sync-from-eventbrite (soft-fail)
+  --with-refresh   After create (and publish, or update if --skip-publish), call POST /api/events/$EVENT_ID/sync-from-eventbrite (soft-fail). On success, soft-verify lastSyncedAt via GET.
   --help, -h       Show this help
 
 Environment:
@@ -119,6 +120,24 @@ async function maybeRefresh(eventId, afterStep) {
       const { status, data } = await api("POST", `/api/events/${eventId}/sync-from-eventbrite`);
       if (status === 200 && data.ok !== false) {
         log("refresh", `Success: synced (status=${data.event?.status || "n/a"}, lastSyncedAt=${data.event?.lastSyncedAt || "n/a"})`, "ok");
+        // Soft-verify lastSyncedAt persisted and is recent via follow-up GET
+        try {
+          const { status: getStatus, data: getData } = await api("GET", `/api/events/${eventId}`);
+          const lastSynced = getData?.event?.lastSyncedAt;
+          if (getStatus === 200 && lastSynced) {
+            const syncedTime = new Date(lastSynced).getTime();
+            const ageMs = Date.now() - syncedTime;
+            if (Number.isFinite(syncedTime) && ageMs >= 0 && ageMs < 2 * 60 * 1000) {
+              log("refresh", `Verified lastSyncedAt present and recent (${lastSynced})`, "ok");
+            } else {
+              log("refresh", `Warning: lastSyncedAt present but not recent (${lastSynced}, age ~${Math.round(ageMs / 1000)}s)`, "warn");
+            }
+          } else {
+            log("refresh", `Warning: lastSyncedAt missing or GET failed (status=${getStatus})`, "warn");
+          }
+        } catch (verifyErr) {
+          log("refresh", `Warning: failed to verify lastSyncedAt: ${verifyErr.message || verifyErr}`, "warn");
+        }
       } else {
         log("refresh", `Soft-fail (${status}): ${JSON.stringify(data)}`, "warn");
       }
@@ -126,7 +145,7 @@ async function maybeRefresh(eventId, afterStep) {
       log("refresh", `Soft-fail (exception): ${err.message || err}`, "warn");
     }
   } else {
-    log("refresh", "Would POST /api/events/$EVENT_ID/sync-from-eventbrite", "info");
+    log("refresh", "Would POST /api/events/$EVENT_ID/sync-from-eventbrite (and optionally verify lastSyncedAt)", "info");
   }
 }
 
