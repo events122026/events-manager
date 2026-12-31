@@ -76,6 +76,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - Basic end-to-end outline: see `scripts/e2e-outline.md`
 - Lightweight runnable verification script: `scripts/e2e-verify.mjs` (`node scripts/e2e-verify.mjs` for dry-run, `--real` to hit the API)
 - Frontend success/error feedback via reusable `Alert` component (role/aria-live, keyboard dismiss via Escape, errors never auto-hide)
+- Action buttons (Publish / Cancel / Delete / Refresh) show consistent specific loading text (Publishing… / Canceling… / Deleting… / Refreshing…) while busy on list and edit pages (including confirm modals) for better UX feedback (#73, building on #71 Refresh polish)
 - Optional `GET /api/health` endpoint (expanded readiness checks: presence of key env vars including FREE_ONLY_MODE; returns `{ ok, status, ready, checks, timestamp }` — never secret values)
 - Temporary free-only ticket mode + dynamic category/subcategory/format lookups
 - Lightweight unit tests covered by `npm run test:unit`:

@@ -70,6 +70,7 @@ curl -X POST "$BASE/api/events/$EVENT_ID/publish" \
 - Success: local status becomes `live`, Eventbrite status live.
 - Or failure with `EVENT_TAX_SETTINGS_MISSING`: response includes actionable message + Eventbrite manage URL. Complete Tax Settings in Eventbrite UI, then retry.
 - Ticket class exists (auto-ensured if missing).
+- Optional UI: while the action is in progress, confirm the button label changes to “Publishing…”.
 
 ### 3. Update
 
@@ -103,6 +104,7 @@ curl -X POST "$BASE/api/events/$EVENT_ID/cancel" \
 - Local status `canceled`.
 - Eventbrite event canceled (or soft-fail logged if already canceled).
 - Attendee notification email soft-fails gracefully if no attendees / Resend not configured.
+- Optional UI: while the action is in progress, confirm the button label changes to “Canceling…”.
 
 ### 5. List / cleanup
 
@@ -111,6 +113,8 @@ curl "$BASE/api/events" -H "Authorization: Bearer $ADMIN_API_SECRET"
 ```
 
 Optional: delete via `DELETE /api/events/$EVENT_ID` if implemented and desired.
+
+Optional UI: while Delete is in progress (list or confirm modal), confirm the button label changes to “Deleting…”.
 
 ## Optional: Refresh from Eventbrite
 
@@ -127,6 +131,8 @@ curl -X POST "$BASE/api/events/$EVENT_ID/sync-from-eventbrite" \
 
 **Known limitation:** Tags and structured Online Event Page remain UI-only (not written or read via this sync path).
 
+Optional UI: while Refresh is in progress, confirm the button label changes to “Refreshing…”.
+
 See also the Refresh button on the events list and edit pages, and README known-limitations.
 
 ## Notes
@@ -136,8 +142,9 @@ See also the Refresh button on the events list and edit pages, and README known-
 - Tags and category/subcategory are mapped where the Eventbrite API accepts them.
 - No secrets are hard-coded above. Source them from environment.
 - For full live testing, human must complete Eventbrite Tax Settings and confirm webhook delivery to HubSpot.
+- Optional UI verification for action buttons: while Publish / Cancel / Delete / Refresh is in progress, the button label should change to the specific loading text (Publishing… / Canceling… / Deleting… / Refreshing…). See #73.
 
-Reference: Phase 3 hardening plan, issue #29 (webhook docs), issue #30, issue #63 (Refresh route), issue #67 (lastSyncedAt).
+Reference: Phase 3 hardening plan, issue #29 (webhook docs), issue #30, issue #63 (Refresh route), issue #67 (lastSyncedAt), issue #73 (consistent loading text).
 
 ## Runnable verification script
 
