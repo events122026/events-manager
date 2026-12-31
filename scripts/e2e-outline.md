@@ -135,6 +135,17 @@ Optional UI: while Refresh is in progress, confirm the button label changes to �
 
 See also the Refresh button on the events list and edit pages, and README known-limitations.
 
+## Optional: ActionButton loading / a11y verification
+
+The reusable `ActionButton` component (`src/components/ActionButton.tsx`) centralizes the loading pattern used by Publish / Cancel / Delete / Refresh (list, edit, and confirm modals). Optional manual checks while an action is in progress:
+
+- Button label changes to the specific loading text: Publishing… / Canceling… / Deleting… / Refreshing…
+- Subtle inline spinner appears while busy (Tailwind/SVG)
+- Under `prefers-reduced-motion` the spinner freezes (remains visible, non-animated) via `motion-reduce:animate-none`
+- Button is disabled + `aria-disabled="true"` + `aria-busy="true"` while loading
+
+See #73 / #77 / #80 / #82 / #84 / #86 and README Phase 3 Hardening Status.
+
 ## Notes
 
 - All timestamps must be ISO with offset; start < end is enforced.
