@@ -243,6 +243,7 @@ export default function Home() {
                             <button
                               onClick={() => handlePublish(event.id)}
                               disabled={isBusy}
+                              aria-disabled={isBusy}
                               aria-busy={actionLoading === `${event.id}:publish`}
                               className="text-purple-600 hover:underline disabled:opacity-50"
                             >
@@ -263,6 +264,7 @@ export default function Home() {
                             <button
                               onClick={() => handleSync(event.id)}
                               disabled={isBusy}
+                              aria-disabled={isBusy}
                               aria-busy={actionLoading === `${event.id}:sync`}
                               className="text-indigo-600 hover:underline disabled:opacity-50"
                               title="Pull latest status, dates, name, and image from Eventbrite"
@@ -285,6 +287,7 @@ export default function Home() {
                             <button
                               onClick={() => setConfirm({ id: event.id, action: 'cancel', title: event.title })}
                               disabled={isBusy}
+                              aria-disabled={isBusy}
                               aria-busy={actionLoading === `${event.id}:cancel`}
                               className="text-orange-600 hover:underline disabled:opacity-50"
                             >
@@ -294,6 +297,7 @@ export default function Home() {
                           <button
                             onClick={() => setConfirm({ id: event.id, action: 'delete', title: event.title })}
                             disabled={isBusy}
+                            aria-disabled={isBusy}
                             aria-busy={actionLoading === `${event.id}:delete`}
                             className="text-red-600 hover:underline disabled:opacity-50"
                           >
@@ -331,6 +335,7 @@ export default function Home() {
               <button
                 onClick={() => handleAction(confirm.id, confirm.action)}
                 disabled={!!actionLoading}
+                aria-disabled={!!actionLoading}
                 aria-busy={!!actionLoading}
                 className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
               >
