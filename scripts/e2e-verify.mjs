@@ -6,6 +6,7 @@
  *   node scripts/e2e-verify.mjs                  # dry-run (default) — logs planned steps, no API calls
  *   node scripts/e2e-verify.mjs --real           # real calls against BASE_URL (requires ADMIN_API_SECRET)
  *   node scripts/e2e-verify.mjs --real --skip-publish  # skip the publish step
+ *   node scripts/e2e-verify.mjs --real --with-refresh  # also call sync-from-eventbrite after create/publish/update
  *
  * Required for --real:
  *   ADMIN_API_SECRET   (Bearer token for admin routes)
@@ -16,7 +17,7 @@
  *
  * Never commit real secrets. Source them from the environment or .env.local.
  * See scripts/e2e-outline.md for the full manual outline and expected payloads.
- * Note: Refresh from Eventbrite (POST /api/events/$EVENT_ID/sync-from-eventbrite) can be tested manually after create/publish.
+ * Note: --with-refresh (default off) calls POST /api/events/$EVENT_ID/sync-from-eventbrite after create (and after publish, or after update if --skip-publish). Soft-fails are logged only.
  */
 
 import { parseArgs } from "node:util";
@@ -25,6 +26,7 @@ const { values: args } = parseArgs({
   options: {
     real: { type: "boolean", default: false },
     "skip-publish": { type: "boolean", default: false },
+    "with-refresh": { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
   },
   strict: false,
@@ -37,6 +39,7 @@ Usage: node scripts/e2e-verify.mjs [options]
 Options:
   --real           Perform real API calls (default is dry-run)
   --skip-publish   Skip the publish step even in --real mode
+  --with-refresh   After create (and publish, or update if --skip-publish), call POST /api/events/$EVENT_ID/sync-from-eventbrite (soft-fail)
   --help, -h       Show this help
 
 Environment:
@@ -48,6 +51,7 @@ Environment:
 
 const isReal = !!args.real;
 const skipPublish = !!args["skip-publish"];
+const withRefresh = !!args["with-refresh"];
 const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const adminSecret = process.env.ADMIN_API_SECRET;
 
@@ -107,10 +111,30 @@ async function api(method, path, body) {
   return { status: res.status, data };
 }
 
+async function maybeRefresh(eventId, afterStep) {
+  if (!withRefresh || !eventId || eventId === "DRY_RUN_ID") return;
+  log("refresh", `Calling sync-from-eventbrite (after ${afterStep})`);
+  if (isReal) {
+    try {
+      const { status, data } = await api("POST", `/api/events/${eventId}/sync-from-eventbrite`);
+      if (status === 200 && data.ok !== false) {
+        log("refresh", `Success: synced (status=${data.event?.status || "n/a"}, lastSyncedAt=${data.event?.lastSyncedAt || "n/a"})`, "ok");
+      } else {
+        log("refresh", `Soft-fail (${status}): ${JSON.stringify(data)}`, "warn");
+      }
+    } catch (err) {
+      log("refresh", `Soft-fail (exception): ${err.message || err}`, "warn");
+    }
+  } else {
+    log("refresh", "Would POST /api/events/$EVENT_ID/sync-from-eventbrite", "info");
+  }
+}
+
 async function main() {
   console.log(`\n=== e2e-verify (${isReal ? "REAL" : "DRY-RUN"}) ===`);
   console.log(`Base URL: ${baseUrl}`);
-  console.log(`Skip publish: ${skipPublish}\n`);
+  console.log(`Skip publish: ${skipPublish}`);
+  console.log(`With refresh: ${withRefresh}\n`);
 
   const envOk = checkEnv();
   if (isReal && !envOk) {
@@ -178,6 +202,8 @@ async function main() {
     } else {
       log("2-publish", "Would POST /api/events/$EVENT_ID/publish", "info");
     }
+    // Refresh after publish (or after create if we reach here in dry-run)
+    await maybeRefresh(eventId, "publish");
   } else {
     log("2-publish", "Skipped (--skip-publish)", "info");
   }
@@ -201,6 +227,11 @@ async function main() {
     }
   } else {
     log("3-update", "Would PUT /api/events/$EVENT_ID with update payload", "info");
+  }
+
+  // If --skip-publish, do refresh after update instead
+  if (skipPublish) {
+    await maybeRefresh(eventId, "update");
   }
 
   // 4. Cancel
