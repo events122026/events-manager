@@ -19,6 +19,7 @@ export interface ActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
  * - Sets native disabled + aria-disabled + aria-busy while isLoading.
  * - Swaps children for loadingLabel while busy.
  * - Optionally shows a subtle visual loading indicator (inline spinner) when busy.
+ * - Spinner respects prefers-reduced-motion (freezes via motion-reduce:animate-none).
  * - Accepts any other button props (onClick, className, type, title, etc.).
  * - Additional disabled prop is OR-ed with isLoading so callers can disable
  *   sibling buttons while any action is in progress.
@@ -49,7 +50,7 @@ export default function ActionButton({
     >
       {loading && showLoadingIndicator && (
         <svg
-          className="inline-block animate-spin h-4 w-4 mr-2 align-[-0.125em]"
+          className="inline-block animate-spin motion-reduce:animate-none h-4 w-4 mr-2 align-[-0.125em]"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
