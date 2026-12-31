@@ -133,6 +133,8 @@ curl -X POST "$BASE/api/events/$EVENT_ID/sync-from-eventbrite" \
 
 Optional UI: while Refresh is in progress, confirm the button label changes to “Refreshing…”.
 
+The runnable script supports this via the optional `--with-refresh` flag (default off). It calls the same endpoint after a successful create (and after publish, or after update if `--skip-publish`). Soft-fails are logged only and do not fail the overall run.
+
 See also the Refresh button on the events list and edit pages, and README known-limitations.
 
 ## Optional: ActionButton loading / a11y verification
@@ -173,15 +175,19 @@ node scripts/e2e-verify.mjs --real
 
 # Skip the publish step (useful when you know tax settings are not yet complete)
 node scripts/e2e-verify.mjs --real --skip-publish
+
+# Also exercise Refresh from Eventbrite (soft-fail; after create/publish or after update if --skip-publish)
+node scripts/e2e-verify.mjs --real --with-refresh
 ```
 
 The script:
 - Checks required/optional env vars and warns if missing.
 - Performs create → optional publish → update → cancel → list against the local API routes.
+- With `--with-refresh` (default off): additionally calls `POST /api/events/$EVENT_ID/sync-from-eventbrite` after create (and after publish, or after update if `--skip-publish`). Logs success or soft-fail warning; does not fail the overall run.
 - Logs each step with clear success / warning / error markers.
 - Never commits or hard-codes secrets.
 - Expects the known tax-settings limitation on publish (see above).
 
-Note: Refresh from Eventbrite (`POST /api/events/$EVENT_ID/sync-from-eventbrite`) can be tested manually after create/publish; see the optional section above.
+Note: Refresh from Eventbrite can also be tested manually after create/publish; see the optional section above.
 
 Keep the server running (`npm run dev` or deployed) before using `--real`.
