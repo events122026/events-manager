@@ -8,6 +8,7 @@ import ActionButton from '@/components/ActionButton';
 import LastSyncedAtDisplay from '@/components/LastSyncedAtDisplay';
 import ConfirmModal from '@/components/ConfirmModal';
 import PageLandmarks from '@/components/PageLandmarks';
+import PageFooter from '@/components/PageFooter';
 
 type StatusFilter = 'all' | 'draft' | 'live' | 'canceled';
 
@@ -341,11 +342,7 @@ export default function Home() {
           />
       </PageLandmarks>
 
-      <footer className="mt-8 text-center text-xs text-gray-500">
-        <a href="/api/health" target="_blank" rel="noopener noreferrer" className="hover:underline">
-          Health check
-        </a>
-      </footer>
+      <PageFooter />
     </div>
   );
 }
