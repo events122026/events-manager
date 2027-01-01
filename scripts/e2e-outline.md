@@ -149,6 +149,17 @@ The reusable `ActionButton` component (`src/components/ActionButton.tsx`) centra
 
 See #73 / #77 / #80 / #82 / #84 / #86 and README Phase 3 Hardening Status.
 
+## Optional: ConfirmModal a11y verification
+
+The reusable `ConfirmModal` (`src/components/ConfirmModal.tsx`) used for Cancel/Delete confirmations now has basic dialog accessibility (#102):
+
+- Escape key dismisses the modal (calls onCancel)
+- `role="dialog"` + `aria-modal="true"`
+- `aria-labelledby` / `aria-describedby` linking title and message
+- On open, focus moves to the Cancel button; previous focus is restored on close
+
+Visual appearance and ActionButton behavior are unchanged.
+
 ## Notes
 
 - All timestamps must be ISO with offset; start < end is enforced.
