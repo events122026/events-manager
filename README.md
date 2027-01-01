@@ -84,7 +84,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
   - `withRetry` helper (`scripts/retry.test.mjs`; success, 5xx/429/network retries, exhaustion, non-retryable 4xx)
   - `escapeHtml` helper (`scripts/escape-html.test.mjs`; special characters, safe strings, empty/nullish, realistic event name+URL)
   - Eventbrite → local mapping for Refresh (`scripts/sync-mapping.test.mjs`; status variants draft/live/canceled/cancelled, date utc/local fallback, missing optional logo/URL)
-  - Relative time helper for lastSyncedAt display (`scripts/relative-time.test.mjs`; just now / min / hr / yesterday / absolute fallback; absolute also exposed via title/aria-label)
+  - Relative time helper for lastSyncedAt display (`scripts/relative-time.test.mjs`; just now / min / hr / yesterday / absolute fallback; absolute also exposed via title/aria-label). Display markup centralized in reusable `LastSyncedAtDisplay` component (#97).
 - Minimal CI: `.github/workflows/unit-tests.yml` runs `npm ci` + `npm run test:unit` + `npm run typecheck` on pull requests and pushes to `main` (Node 20, pure checks, no secrets)
 
 **Local verification (pure checks, no secrets or external services):**
@@ -126,7 +126,7 @@ Documentation-only checklist for going live (Phase 4 start; see `grok-plan.txt` 
 5. Confirm webhook delivery and HubSpot sync in a staging or production-like environment.
 
 **Known limitations:**
-- **Dashboard is source of truth for create.** After manual edits + publish on Eventbrite, use the **Refresh from Eventbrite** button (on the events list or edit page) to pull back status, dates, name, description, image, and public URL. A successful Refresh stores `lastSyncedAt` and shows a short “Synced … ago” / absolute timestamp in the list and edit page (absolute also available via title/aria-label for a11y). The e2e verification script’s `--with-refresh` flag also soft-verifies that `lastSyncedAt` was set (present + recent). Tags and structured Online Event Page remain UI-only.
+- **Dashboard is source of truth for create.** After manual edits + publish on Eventbrite, use the **Refresh from Eventbrite** button (on the events list or edit page) to pull back status, dates, name, description, image, and public URL. A successful Refresh stores `lastSyncedAt` and shows a short “Synced … ago” / absolute timestamp in the list and edit page (absolute also available via title/aria-label for a11y; shared via reusable `LastSyncedAtDisplay` component). The e2e verification script’s `--with-refresh` flag also soft-verifies that `lastSyncedAt` was set (present + recent). Tags and structured Online Event Page remain UI-only.
 - **Temporary free-only mode** (configurable via env, as of 2026-12-29): Controlled by `FREE_ONLY_MODE` / `NEXT_PUBLIC_FREE_ONLY_MODE` (default `true`). When true, donation/paid options are hidden in create/edit forms and all ticket classes are forced free to reduce tax-settings interaction during testing. Set both vars to `false` (in `.env.local` or Firebase App Hosting env) and rebuild/redeploy to restore donation/paid paths. Tax Settings may still be required in the Eventbrite UI.
 - Tax Settings must be completed in the Eventbrite UI (per event). The free-only change does not eliminate this requirement. Use the "Finalize Tax Settings on Eventbrite" button after a publish failure.
 - Webhook signature verification is shared-secret only (no official HMAC documented by Eventbrite).
