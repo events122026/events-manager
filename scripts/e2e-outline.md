@@ -181,6 +181,16 @@ The main events list page (`src/app/page.tsx`) includes basic landmark and label
 
 No visual or behavioral changes to filtering, actions, or existing components.
 
+## Optional: Create and edit page landmarks
+
+Create (`src/app/events/new/page.tsx`) and edit (`src/app/events/[id]/page.tsx`) pages include the same landmark pattern for consistency (#110):
+
+- Skip-to-main-content link (visually hidden until focused) targeting `#main-content`
+- `<header>` landmark wrapping the back link, page title, and (on edit) status / Eventbrite ID / last-synced / public view link
+- `<main id="main-content">` wrapping alerts, the form, and (on edit) the ConfirmModal
+
+Form fields already have visible associated labels. No changes to form layout, validation, or existing components.
+
 ## Notes
 
 - All timestamps must be ISO with offset; start < end is enforced.

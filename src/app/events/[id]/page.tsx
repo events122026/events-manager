@@ -408,43 +408,53 @@ export default function EditEventPage() {
   if (!event) return null;
 
   return (
-    <div className="max-w-2xl mx-auto p-6">
-      <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
-        ← Back to list
-      </Link>
-      <h1 className="text-2xl font-bold mb-1">Edit Event</h1>
-      <p className="text-sm text-gray-600 mb-1">
-        Status: <span className="font-medium">{event.status}</span>
-        {event.eventbriteId && ` · Eventbrite ID: ${event.eventbriteId}`}
-      </p>
-      <LastSyncedAtDisplay lastSyncedAt={event.lastSyncedAt} variant="edit" />
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-white focus:px-4 focus:py-2 focus:rounded focus:shadow-lg focus:ring-2 focus:ring-blue-500 focus:text-gray-900"
+      >
+        Skip to main content
+      </a>
+      <div className="max-w-2xl mx-auto p-6">
+        <header className="mb-4">
+          <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
+            ← Back to list
+          </Link>
+          <h1 className="text-2xl font-bold mb-1">Edit Event</h1>
+          <p className="text-sm text-gray-600 mb-1">
+            Status: <span className="font-medium">{event.status}</span>
+            {event.eventbriteId && ` · Eventbrite ID: ${event.eventbriteId}`}
+          </p>
+          <LastSyncedAtDisplay lastSyncedAt={event.lastSyncedAt} variant="edit" />
 
-      {event.status === 'live' && event.eventbriteId && (
-        <a
-          href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-block mb-4 text-green-600 hover:underline"
-        >
-          View public Eventbrite page ↗
-        </a>
-      )}
+          {event.status === 'live' && event.eventbriteId && (
+            <a
+              href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block mb-4 text-green-600 hover:underline"
+            >
+              View public Eventbrite page ↗
+            </a>
+          )}
+        </header>
 
-      <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0}>
-        {taxManageUrl && (
-          <a
-            href={taxManageUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium"
-          >
-            Finalize Tax Settings on Eventbrite ↗
-          </a>
-        )}
-      </Alert>
-      <Alert type="success" message={message} onDismiss={() => setMessage(null)} />
+        <main id="main-content">
+          <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0}>
+            {taxManageUrl && (
+              <a
+                href={taxManageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium"
+              >
+                Finalize Tax Settings on Eventbrite ↗
+              </a>
+            )}
+          </Alert>
+          <Alert type="success" message={message} onDismiss={() => setMessage(null)} />
 
-      <form onSubmit={handleUpdate} className="space-y-4 bg-white p-6 rounded shadow mb-6">
+          <form onSubmit={handleUpdate} className="space-y-4 bg-white p-6 rounded shadow mb-6">
         <div>
           <label className="block text-sm font-medium mb-1">Title *</label>
           <input
@@ -727,7 +737,9 @@ export default function EditEventPage() {
         isLoading={busyAction === 'delete'}
         loadingLabel="Deleting…"
       />
-    </div>
+        </main>
+      </div>
+    </>
   );
 }
 

@@ -256,16 +256,26 @@ export default function NewEventPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-6">
-      <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
-        ← Back to list
-      </Link>
-      <h1 className="text-2xl font-bold mb-4">Create New Event</h1>
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-white focus:px-4 focus:py-2 focus:rounded focus:shadow-lg focus:ring-2 focus:ring-blue-500 focus:text-gray-900"
+      >
+        Skip to main content
+      </a>
+      <div className="max-w-2xl mx-auto p-6">
+        <header className="mb-4">
+          <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
+            ← Back to list
+          </Link>
+          <h1 className="text-2xl font-bold mb-4">Create New Event</h1>
+        </header>
 
-      <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0} />
-      <Alert type="success" message={success} onDismiss={() => setSuccess(null)} />
+        <main id="main-content">
+          <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0} />
+          <Alert type="success" message={success} onDismiss={() => setSuccess(null)} />
 
-      <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 rounded shadow">
+          <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 rounded shadow">
         <div>
           <label className="block text-sm font-medium mb-1">Title *</label>
           <input
@@ -631,6 +641,8 @@ export default function NewEventPage() {
           {loading ? 'Creating...' : 'Create Event'}
         </button>
       </form>
-    </div>
+        </main>
+      </div>
+    </>
   );
 }
