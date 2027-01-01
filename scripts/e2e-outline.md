@@ -127,7 +127,7 @@ curl -X POST "$BASE/api/events/$EVENT_ID/sync-from-eventbrite" \
 
 **What it pulls:** status, dates, name, description, logo/image, and public URL.
 
-**lastSyncedAt:** A successful call stores `lastSyncedAt`. The UI then shows “Synced … ago” under the status on the list page and “Last synced from Eventbrite: …” near the header on the edit page.
+**lastSyncedAt:** A successful call stores `lastSyncedAt`. The UI then shows “Synced … ago” under the status on the list page and “Last synced from Eventbrite: …” near the header on the edit page (shared via the reusable `LastSyncedAtDisplay` component).
 
 **Known limitation:** Tags and structured Online Event Page remain UI-only (not written or read via this sync path).
 
@@ -145,7 +145,7 @@ The reusable `ActionButton` component (`src/components/ActionButton.tsx`) centra
 - Subtle inline spinner appears while busy (Tailwind/SVG)
 - Under `prefers-reduced-motion` the spinner freezes (remains visible, non-animated) via `motion-reduce:animate-none`
 - Button is disabled + `aria-disabled="true"` + `aria-busy="true"` while loading
-- Relative lastSyncedAt displays (“Synced … ago” / “Last synced from Eventbrite: …”) include a `title` and `aria-label` with the absolute timestamp for screen readers and hover (visible text unchanged)
+- Relative lastSyncedAt displays (“Synced … ago” / “Last synced from Eventbrite: …”) include a `title` and `aria-label` with the absolute timestamp for screen readers and hover (visible text unchanged). Shared via the reusable `LastSyncedAtDisplay` component (`src/components/LastSyncedAtDisplay.tsx`).
 
 See #73 / #77 / #80 / #82 / #84 / #86 and README Phase 3 Hardening Status.
 

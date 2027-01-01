@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Alert from '@/components/Alert';
 import ActionButton from '@/components/ActionButton';
-import { formatRelativeTime, formatAbsoluteTime } from '@/lib/relative-time';
+import LastSyncedAtDisplay from '@/components/LastSyncedAtDisplay';
 
 const freeOnlyMode = process.env.NEXT_PUBLIC_FREE_ONLY_MODE !== 'false';
 import type { LocalEvent } from '@/lib/types/event';
@@ -416,18 +416,7 @@ export default function EditEventPage() {
         Status: <span className="font-medium">{event.status}</span>
         {event.eventbriteId && ` · Eventbrite ID: ${event.eventbriteId}`}
       </p>
-      {event.lastSyncedAt && formatRelativeTime(event.lastSyncedAt) ? (
-        <p
-          className="text-xs text-gray-500 mb-4"
-          title={formatAbsoluteTime(event.lastSyncedAt) ? `Last synced from Eventbrite: ${formatAbsoluteTime(event.lastSyncedAt)}` : undefined}
-          aria-label={formatAbsoluteTime(event.lastSyncedAt) ? `Last synced from Eventbrite: ${formatAbsoluteTime(event.lastSyncedAt)}` : undefined}
-        >
-          Last synced from Eventbrite: {formatRelativeTime(event.lastSyncedAt)}
-          <span className="text-gray-400"> ({formatAbsoluteTime(event.lastSyncedAt)})</span>
-        </p>
-      ) : (
-        <div className="mb-4" />
-      )}
+      <LastSyncedAtDisplay lastSyncedAt={event.lastSyncedAt} variant="edit" />
 
       {event.status === 'live' && event.eventbriteId && (
         <a
@@ -512,10 +501,10 @@ export default function EditEventPage() {
               onChange={handleChange}
               className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="America/Phoenix">America/Phoenix (Tucson / MST)</option>
-              <option value="America/Denver">America/Denver</option>
-              <option value="America/Chicago">America/Chicago</option>
+              <option value="America/Phoenix">America/Phoenix</option>
               <option value="America/New_York">America/New_York</option>
+              <option value="America/Chicago">America/Chicago</option>
+              <option value="America/Denver">America/Denver</option>
               <option value="America/Los_Angeles">America/Los_Angeles</option>
               <option value="UTC">UTC</option>
             </select>
@@ -523,113 +512,45 @@ export default function EditEventPage() {
           <div>
             <label className="block text-sm font-medium mb-1">Capacity</label>
             <input
+              type="number"
               name="capacity"
               value={form.capacity}
               onChange={handleChange}
-              type="number"
               min="1"
               className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            name="online_event"
-            checked={form.online_event}
-            onChange={handleChange}
-            id="online_event"
-          />
-          <label htmlFor="online_event" className="text-sm font-medium">Online event</label>
+        <div>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              name="online_event"
+              checked={form.online_event}
+              onChange={handleChange}
+            />
+            <span className="text-sm font-medium">Online event</span>
+          </label>
         </div>
+
         {form.online_event && (
           <div>
-            <label className="block text-sm font-medium mb-1">Online URL (Zoom / Meet / etc.)</label>
+            <label className="block text-sm font-medium mb-1">Online URL (Zoom/Meet/etc.)</label>
             <input
               name="online_url"
               value={form.online_url}
               onChange={handleChange}
-              placeholder="https://..."
+              placeholder="https://zoom.us/j/..."
               className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <p className="text-xs text-gray-500 mt-1">This URL is stored locally and appended to the description sent to Eventbrite.</p>
+            <p className="text-xs text-gray-500 mt-1">Appended to the description. Structured Online Event Page modules remain UI-only.</p>
           </div>
         )}
 
-        {lookupsLoaded && (
-          <>
-            <div>
-              <label className="block text-sm font-medium mb-1">Category</label>
-              <select
-                name="category_id"
-                value={form.category_id}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Select category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            {subcategories.length > 0 && (
-              <div>
-                <label className="block text-sm font-medium mb-1">Subcategory</label>
-                <select
-                  name="subcategory_id"
-                  value={form.subcategory_id}
-                  onChange={handleChange}
-                  className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Select subcategory</option>
-                  {subcategories.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div>
-              <label className="block text-sm font-medium mb-1">Format</label>
-              <select
-                name="format_id"
-                value={form.format_id}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Select format</option>
-                {formats.map((f) => (
-                  <option key={f.id} value={f.id}>{f.name}</option>
-                ))}
-              </select>
-            </div>
-          </>
-        )}
-
-        <div>
-          <label className="block text-sm font-medium mb-1">Tags (comma-separated, local only)</label>
-          <input
-            name="tags"
-            value={form.tags}
-            onChange={handleChange}
-            placeholder="workshop, beginner, online"
-            className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          {manageBase && (
-            <a
-              href={manageBase}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-blue-600 hover:underline mt-1 inline-block"
-            >
-              Configure tags on Eventbrite ↗
-            </a>
-          )}
-        </div>
-
         {!form.online_event && (
           <div className="space-y-3 border-t pt-4">
-            <h3 className="font-medium">Venue (optional)</h3>
+            <h3 className="font-medium">Venue</h3>
             <div>
               <label className="block text-sm font-medium mb-1">Name</label>
               <input name="venueName" value={form.venueName} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" />
@@ -638,7 +559,7 @@ export default function EditEventPage() {
               <label className="block text-sm font-medium mb-1">Address</label>
               <input name="venueAddress" value={form.venueAddress} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-sm font-medium mb-1">City</label>
                 <input name="venueCity" value={form.venueCity} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" />
@@ -648,7 +569,7 @@ export default function EditEventPage() {
                 <input name="venueRegion" value={form.venueRegion} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-sm font-medium mb-1">Postal Code</label>
                 <input name="venuePostalCode" value={form.venuePostalCode} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" />
@@ -662,60 +583,101 @@ export default function EditEventPage() {
         )}
 
         <div className="space-y-3 border-t pt-4">
-          <h3 className="font-medium">Ticket</h3>
+          <h3 className="font-medium">Ticket Class</h3>
           <div>
             <label className="block text-sm font-medium mb-1">Name</label>
             <input name="ticketName" value={form.ticketName} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium mb-1">Type</label>
-              <select name="ticketType" value={form.ticketType} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" disabled={freeOnlyMode}>
+              <select name="ticketType" value={form.ticketType} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2">
+                {!freeOnlyMode && <option value="donation">Donation</option>}
                 <option value="free">Free</option>
-                <option value="donation">Donation</option>
-                <option value="paid">Paid</option>
+                {!freeOnlyMode && <option value="paid">Paid</option>}
               </select>
-              {freeOnlyMode && <p className="text-xs text-gray-500 mt-1">Free-only mode active (temporary). Set FREE_ONLY_MODE=false to enable donation/paid.</p>}
+              {freeOnlyMode && <p className="text-xs text-gray-500 mt-1">Free-only mode active (temporary). Set FREE_ONLY_MODE=false to restore donation/paid.</p>}
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Quantity</label>
-              <input name="ticketQuantity" value={form.ticketQuantity} onChange={handleChange} type="number" min="1" className="w-full border border-gray-300 rounded px-3 py-2" />
+              <input type="number" name="ticketQuantity" value={form.ticketQuantity} onChange={handleChange} min="1" className="w-full border border-gray-300 rounded px-3 py-2" />
             </div>
           </div>
           {form.ticketType === 'paid' && !freeOnlyMode && (
             <div>
               <label className="block text-sm font-medium mb-1">Price (USD)</label>
-              <input name="ticketPrice" value={form.ticketPrice} onChange={handleChange} type="number" step="0.01" min="0" className="w-full border border-gray-300 rounded px-3 py-2" />
+              <input type="number" name="ticketPrice" value={form.ticketPrice} onChange={handleChange} step="0.01" min="0" className="w-full border border-gray-300 rounded px-3 py-2" />
             </div>
           )}
         </div>
 
-        <div className="space-y-2 border-t pt-4">
-          <label className="block text-sm font-medium">Event image (optional, JPEG/PNG, 10 MB max)</label>
+        <div className="space-y-3 border-t pt-4">
+          <h3 className="font-medium">Eventbrite fields</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium mb-1">Category</label>
+              <select name="category_id" value={form.category_id} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2">
+                <option value="">—</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Subcategory</label>
+              <select name="subcategory_id" value={form.subcategory_id} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" disabled={!form.category_id}>
+                <option value="">—</option>
+                {subcategories.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Format</label>
+            <select name="format_id" value={form.format_id} onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2">
+              <option value="">—</option>
+              {formats.map((f) => (
+                <option key={f.id} value={f.id}>{f.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Tags (comma-separated, local only)</label>
+            <input name="tags" value={form.tags} onChange={handleChange} placeholder="workshop, online" className="w-full border border-gray-300 rounded px-3 py-2" />
+            {manageBase && (
+              <a href={manageBase} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">
+                Configure tags on Eventbrite ↗
+              </a>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">Event image (optional, JPEG/PNG, 10 MB max)</label>
           <input
             ref={fileInputRef}
             type="file"
             accept="image/jpeg,image/png"
             onChange={handleImageChange}
-            className="text-sm"
+            className="w-full text-sm"
           />
-          {imagePreview && (
-            <img src={imagePreview} alt="Preview" className="mt-2 max-h-40 rounded border" />
-          )}
-          {imageDims && <p className="text-xs text-gray-500">Dimensions: {imageDims.width}×{imageDims.height} ({imageDims.ratio.toFixed(2)}:1)</p>}
-          {imageError && <p className="text-xs text-red-600">{imageError}</p>}
-          {imageWarning && <p className="text-xs text-yellow-600">{imageWarning}</p>}
+          {imageError && <p className="text-xs text-red-600 mt-1">{imageError}</p>}
+          {imageWarning && <p className="text-xs text-yellow-600 mt-1">{imageWarning}</p>}
+          {imageDims && <p className="text-xs text-gray-500 mt-1">{imageDims.width}×{imageDims.height} ({imageDims.ratio.toFixed(2)}:1)</p>}
+          {imagePreview && <img src={imagePreview} alt="Preview" className="mt-2 max-h-40 rounded border" />}
         </div>
 
         <div className="flex flex-wrap gap-3 pt-4 border-t">
-          <button
+          <ActionButton
             type="submit"
+            isLoading={busyAction === 'update'}
+            loadingLabel="Saving…"
             disabled={saving}
-              aria-disabled={saving}
             className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
           >
-            {busyAction === 'update' ? 'Saving...' : 'Update Event'}
-          </button>
+            Save changes
+          </ActionButton>
           {event.eventbriteId && (
             <ActionButton
               type="button"
