@@ -166,9 +166,20 @@ Visual appearance and ActionButton behavior are unchanged.
 The `/login` page (`src/app/login/page.tsx`) error feedback and submit button now follow the same patterns as the rest of the dashboard (#106):
 
 - Error uses the reusable `Alert` component (`role="alert"`, `aria-live="assertive"`, Escape to dismiss, never auto-hides)
-- Submit button is an `ActionButton` (shows “Signing in...” + spinner while busy, disabled + `aria-busy`)
+- Submit button is an `ActionButton` (shows “Signing in..." + spinner while busy, disabled + `aria-busy`)
 - On failure the secret input is focused (and marked `aria-invalid`) so keyboard / screen-reader users can retry immediately
 - Form structure, label, autoFocus, password type, and auth flow are unchanged
+
+## Optional: Events list page landmarks / filter labeling
+
+The main events list page (`src/app/page.tsx`) includes basic landmark and labeling improvements (#107):
+
+- Skip-to-main-content link (visually hidden until focused via `sr-only` + `focus:not-sr-only`) that targets `#main-content`
+- `<header>` landmark wrapping the page title and header actions (Log out / Create New Event)
+- `<main id="main-content">` wrapping the primary content (alerts, filter, table, ConfirmModal)
+- Status filter control has an explicit associated `<label htmlFor="status-filter">Status:</label>` so screen readers announce it clearly
+
+No visual or behavioral changes to filtering, actions, or existing components.
 
 ## Notes
 
