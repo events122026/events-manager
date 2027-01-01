@@ -170,6 +170,16 @@ The `/login` page (`src/app/login/page.tsx`) error feedback and submit button no
 - On failure the secret input is focused (and marked `aria-invalid`) so keyboard / screen-reader users can retry immediately
 - Form structure, label, autoFocus, password type, and auth flow are unchanged
 
+## Optional: Login page landmarks
+
+The `/login` page now matches the landmark pattern used on the events list, create, and edit pages (#111):
+
+- Skip-to-main-content link (visually hidden until focused via `sr-only` + `focus:not-sr-only`) that targets `#main-content`
+- `<header>` landmark around the page title (“Admin Login”)
+- `<main id="main-content">` wrapping the form and the short explanatory note
+
+Existing form label, Alert, ActionButton, focus-on-error, and aria-invalid behavior are unchanged. No visual or auth-flow changes.
+
 ## Optional: Events list page landmarks / filter labeling
 
 The main events list page (`src/app/page.tsx`) includes basic landmark and labeling improvements (#107):
