@@ -151,12 +151,13 @@ See #73 / #77 / #80 / #82 / #84 / #86 and README Phase 3 Hardening Status.
 
 ## Optional: ConfirmModal a11y verification
 
-The reusable `ConfirmModal` (`src/components/ConfirmModal.tsx`) used for Cancel/Delete confirmations now has basic dialog accessibility (#102):
+The reusable `ConfirmModal` (`src/components/ConfirmModal.tsx`) used for Cancel/Delete confirmations now has basic dialog accessibility (#102) plus a lightweight focus trap (#104):
 
 - Escape key dismisses the modal (calls onCancel)
 - `role="dialog"` + `aria-modal="true"`
 - `aria-labelledby` / `aria-describedby` linking title and message
 - On open, focus moves to the Cancel button; previous focus is restored on close
+- Tab / Shift+Tab cycles focus only among focusable elements inside the dialog (Cancel button and confirm ActionButton); focus does not leave the modal
 
 Visual appearance and ActionButton behavior are unchanged.
 

@@ -27,6 +27,8 @@ export interface ConfirmModalProps {
  *   (fixed inset-0 bg-black/50 overlay, centered white rounded shadow card).
  * - Basic dialog a11y: role="dialog", aria-modal, labelledby/describedby,
  *   Escape to dismiss, initial focus on Cancel, restore previous focus.
+ * - Lightweight focus trap: Tab / Shift+Tab cycles only among focusable
+ *   elements inside the dialog (no external libraries).
  */
 export default function ConfirmModal({
   open,
@@ -40,6 +42,7 @@ export default function ConfirmModal({
   confirmClassName = 'bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50',
 }: ConfirmModalProps) {
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -55,6 +58,44 @@ export default function ConfirmModal({
       if (e.key === 'Escape') {
         e.preventDefault();
         onCancel();
+        return;
+      }
+
+      // Lightweight focus trap for Tab / Shift+Tab
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter(
+          (el) =>
+            !el.hasAttribute('disabled') &&
+            el.tabIndex !== -1 &&
+            el.offsetParent !== null // visible
+        );
+
+        if (focusable.length === 0) {
+          e.preventDefault();
+          return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (e.shiftKey) {
+          // Shift+Tab: if on first (or outside), wrap to last
+          if (active === first || !dialogRef.current.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          // Tab: if on last (or outside), wrap to first
+          if (active === last || !dialogRef.current.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }
     };
 
@@ -72,6 +113,7 @@ export default function ConfirmModal({
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-modal-title"
