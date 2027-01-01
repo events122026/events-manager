@@ -69,7 +69,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 
 **Done on main:**
 - Proper `escapeHtml` in email notifications (`src/lib/email/notifications.ts`)
-- Minimal admin login form + logout (`/login`, cookie/Bearer auth gate)
+- Minimal admin login form + logout (`/login`, cookie/Bearer auth gate). Login page error feedback now uses the reusable `Alert` component (role="alert" / aria-live="assertive", Escape dismiss, never auto-hides) and the submit button uses `ActionButton` (loading label, spinner, disabled + aria-busy). On failure the secret input is focused for easier retry (#106).
 - Optional webhook shared-secret check (above)
 - Retry/backoff for HubSpot contact upserts and email sends
 - Start < end date validation on create/edit

@@ -161,6 +161,15 @@ The reusable `ConfirmModal` (`src/components/ConfirmModal.tsx`) used for Cancel/
 
 Visual appearance and ActionButton behavior are unchanged.
 
+## Optional: Login page a11y verification
+
+The `/login` page (`src/app/login/page.tsx`) error feedback and submit button now follow the same patterns as the rest of the dashboard (#106):
+
+- Error uses the reusable `Alert` component (`role="alert"`, `aria-live="assertive"`, Escape to dismiss, never auto-hides)
+- Submit button is an `ActionButton` (shows “Signing in...” + spinner while busy, disabled + `aria-busy`)
+- On failure the secret input is focused (and marked `aria-invalid`) so keyboard / screen-reader users can retry immediately
+- Form structure, label, autoFocus, password type, and auth flow are unchanged
+
 ## Notes
 
 - All timestamps must be ISO with offset; start < end is enforced.
