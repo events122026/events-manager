@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { LocalEvent } from '@/lib/types/event';
 import Alert from '@/components/Alert';
 import ActionButton from '@/components/ActionButton';
-import { formatRelativeTime } from '@/lib/relative-time';
+import { formatRelativeTime, formatAbsoluteTime } from '@/lib/relative-time';
 
 type StatusFilter = 'all' | 'draft' | 'live' | 'canceled';
 
@@ -228,8 +228,12 @@ export default function Home() {
                           >
                             {event.status}
                           </span>
-                          {event.lastSyncedAt && (
-                            <div className="text-xs text-gray-500 mt-1">
+                          {event.lastSyncedAt && formatRelativeTime(event.lastSyncedAt) && (
+                            <div
+                              className="text-xs text-gray-500 mt-1"
+                              title={formatAbsoluteTime(event.lastSyncedAt) ? `Last synced from Eventbrite: ${formatAbsoluteTime(event.lastSyncedAt)}` : undefined}
+                              aria-label={formatAbsoluteTime(event.lastSyncedAt) ? `Last synced from Eventbrite: ${formatAbsoluteTime(event.lastSyncedAt)}` : undefined}
+                            >
                               Synced {formatRelativeTime(event.lastSyncedAt)}
                             </div>
                           )}

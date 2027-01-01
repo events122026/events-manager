@@ -13,7 +13,7 @@ export function formatRelativeTime(iso: string | null | undefined): string | nul
 
   if (diffSec < 0) {
     // Future (clock skew) — show absolute
-    return new Date(iso).toLocaleString();
+    return formatAbsoluteTime(iso);
   }
   if (diffSec < 45) return "just now";
   if (diffSec < 90) return "1 min ago";
@@ -22,5 +22,16 @@ export function formatRelativeTime(iso: string | null | undefined): string | nul
   if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} hr ago`;
   if (diffSec < 172800) return "yesterday";
 
-  return new Date(iso).toLocaleString();
+  return formatAbsoluteTime(iso);
+}
+
+/**
+ * Tiny pure absolute-time helper for lastSyncedAt a11y (title / aria-label).
+ * Returns a locale string like "12/31/2026, 5:11:00 PM" or null for invalid input.
+ */
+export function formatAbsoluteTime(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString();
 }

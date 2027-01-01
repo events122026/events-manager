@@ -145,6 +145,7 @@ The reusable `ActionButton` component (`src/components/ActionButton.tsx`) centra
 - Subtle inline spinner appears while busy (Tailwind/SVG)
 - Under `prefers-reduced-motion` the spinner freezes (remains visible, non-animated) via `motion-reduce:animate-none`
 - Button is disabled + `aria-disabled="true"` + `aria-busy="true"` while loading
+- Relative lastSyncedAt displays (“Synced … ago” / “Last synced from Eventbrite: …”) include a `title` and `aria-label` with the absolute timestamp for screen readers and hover (visible text unchanged)
 
 See #73 / #77 / #80 / #82 / #84 / #86 and README Phase 3 Hardening Status.
 

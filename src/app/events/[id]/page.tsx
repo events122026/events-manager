@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Alert from '@/components/Alert';
 import ActionButton from '@/components/ActionButton';
-import { formatRelativeTime } from '@/lib/relative-time';
+import { formatRelativeTime, formatAbsoluteTime } from '@/lib/relative-time';
 
 const freeOnlyMode = process.env.NEXT_PUBLIC_FREE_ONLY_MODE !== 'false';
 import type { LocalEvent } from '@/lib/types/event';
@@ -416,10 +416,14 @@ export default function EditEventPage() {
         Status: <span className="font-medium">{event.status}</span>
         {event.eventbriteId && ` · Eventbrite ID: ${event.eventbriteId}`}
       </p>
-      {event.lastSyncedAt ? (
-        <p className="text-xs text-gray-500 mb-4">
+      {event.lastSyncedAt && formatRelativeTime(event.lastSyncedAt) ? (
+        <p
+          className="text-xs text-gray-500 mb-4"
+          title={formatAbsoluteTime(event.lastSyncedAt) ? `Last synced from Eventbrite: ${formatAbsoluteTime(event.lastSyncedAt)}` : undefined}
+          aria-label={formatAbsoluteTime(event.lastSyncedAt) ? `Last synced from Eventbrite: ${formatAbsoluteTime(event.lastSyncedAt)}` : undefined}
+        >
           Last synced from Eventbrite: {formatRelativeTime(event.lastSyncedAt)}
-          <span className="text-gray-400"> ({new Date(event.lastSyncedAt).toLocaleString()})</span>
+          <span className="text-gray-400"> ({formatAbsoluteTime(event.lastSyncedAt)})</span>
         </p>
       ) : (
         <div className="mb-4" />
