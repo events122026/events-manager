@@ -128,218 +128,228 @@ export default function Home() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <h1 className="text-3xl font-bold">Events</h1>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleLogout}
-            className="text-sm text-gray-600 hover:text-gray-900 underline"
-          >
-            Log out
-          </button>
-          <Link
-            href="/events/new"
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap"
-          >
-            Create New Event
-          </Link>
-        </div>
-      </div>
-
-      {loading && <p>Loading events...</p>}
-      <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0}>
-        {taxManageUrl && (
-          <a
-            href={taxManageUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium"
-          >
-            Finalize Tax Settings on Eventbrite ↗
-          </a>
-        )}
-        {error?.toLowerCase().includes('unauthorized') && (
-          <p className="mt-2">
-            <Link href="/login" className="text-blue-600 hover:underline font-medium">
-              Go to login
-            </Link>
-          </p>
-        )}
-      </Alert>
-      <Alert type="success" message={message} onDismiss={() => setMessage(null)} />
-      {!loading && !error && events.filter((e) => e.status !== 'deleted').length === 0 && (
-        <p>No events yet. Create one to get started.</p>
-      )}
-
-      {!loading && events.filter((e) => e.status !== 'deleted').length > 0 && (
-        <>
-          <div className="mb-4 flex items-center gap-3">
-            <label htmlFor="status-filter" className="text-sm font-medium text-gray-700">
-              Status:
-            </label>
-            <select
-              id="status-filter"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-              className="border border-gray-300 rounded px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-white focus:px-4 focus:py-2 focus:rounded focus:shadow-lg focus:ring-2 focus:ring-blue-500 focus:text-gray-900"
+      >
+        Skip to main content
+      </a>
+      <div className="max-w-6xl mx-auto p-4 sm:p-6">
+        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+          <h1 className="text-3xl font-bold">Events</h1>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleLogout}
+              className="text-sm text-gray-600 hover:text-gray-900 underline"
             >
-              <option value="all">All</option>
-              <option value="draft">Draft</option>
-              <option value="live">Live</option>
-              <option value="canceled">Canceled</option>
-            </select>
-            <span className="text-sm text-gray-500">
-              {filteredEvents.length} event{filteredEvents.length !== 1 ? 's' : ''}
-            </span>
+              Log out
+            </button>
+            <Link
+              href="/events/new"
+              className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap"
+            >
+              Create New Event
+            </Link>
           </div>
+        </header>
 
-          {filteredEvents.length === 0 ? (
-            <p className="text-gray-600">No events match the selected status.</p>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-gray-200">
-              <table className="w-full border-collapse bg-white min-w-[640px]">
-                <thead>
-                  <tr className="bg-gray-100">
-                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Title</th>
-                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Status</th>
-                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Start</th>
-                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Eventbrite ID</th>
-                    <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredEvents.map((event) => {
-                    const isBusy = actionLoading?.startsWith(`${event.id}:`) ?? false;
-                    const canCancel = event.status === 'live' || event.status === 'draft';
-                    return (
-                      <tr key={event.id} className="hover:bg-gray-50 border-b border-gray-100 last:border-b-0">
-                        <td className="p-3 text-sm">{event.title}</td>
-                        <td className="p-3">
-                          <span
-                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                              event.status === 'live'
-                                ? 'bg-green-100 text-green-800'
-                                : event.status === 'draft'
-                                ? 'bg-yellow-100 text-yellow-800'
-                                : event.status === 'canceled'
-                                ? 'bg-red-100 text-red-800'
-                                : 'bg-gray-100 text-gray-800'
-                            }`}
-                          >
-                            {event.status}
-                          </span>
-                          <LastSyncedAtDisplay lastSyncedAt={event.lastSyncedAt} />
-                        </td>
-                        <td className="p-3 text-sm whitespace-nowrap">{new Date(event.start).toLocaleString()}</td>
-                        <td className="p-3 font-mono text-xs">{event.eventbriteId || '—'}</td>
-                        <td className="p-3 text-sm space-x-2 whitespace-nowrap">
-                          <Link href={`/events/${event.id}`} className="text-blue-600 hover:underline">
-                            Edit
-                          </Link>
-                          {event.status === 'draft' && event.eventbriteId && (
-                            <ActionButton
-                              onClick={() => handlePublish(event.id)}
-                              isLoading={actionLoading === `${event.id}:publish`}
-                              loadingLabel="Publishing…"
-                              disabled={isBusy}
-                              className="text-purple-600 hover:underline disabled:opacity-50"
-                            >
-                              Publish
-                            </ActionButton>
-                          )}
-                          {event.status === 'live' && event.eventbriteId && (
-                            <a
-                              href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-green-600 hover:underline"
-                            >
-                              View
-                            </a>
-                          )}
-                          {event.eventbriteId && (
-                            <ActionButton
-                              onClick={() => handleSync(event.id)}
-                              isLoading={actionLoading === `${event.id}:sync`}
-                              loadingLabel="Refreshing…"
-                              disabled={isBusy}
-                              className="text-indigo-600 hover:underline disabled:opacity-50"
-                              title="Pull latest status, dates, name, and image from Eventbrite"
-                            >
-                              Refresh
-                            </ActionButton>
-                          )}
-                          {event.eventbriteId && (
-                            <a
-                              href={`https://www.eventbrite.com/manage/events/${event.eventbriteId}/`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline"
-                              title="Configure tags, Online Event Page, and other UI-only settings"
-                            >
-                              Manage ↗
-                            </a>
-                          )}
-                          {canCancel && (
-                            <ActionButton
-                              onClick={() => setConfirm({ id: event.id, action: 'cancel', title: event.title })}
-                              isLoading={actionLoading === `${event.id}:cancel`}
-                              loadingLabel="Canceling…"
-                              disabled={isBusy}
-                              className="text-orange-600 hover:underline disabled:opacity-50"
-                            >
-                              Cancel
-                            </ActionButton>
-                          )}
-                          <ActionButton
-                            onClick={() => setConfirm({ id: event.id, action: 'delete', title: event.title })}
-                            isLoading={actionLoading === `${event.id}:delete`}
-                            loadingLabel="Deleting…"
-                            disabled={isBusy}
-                            className="text-red-600 hover:underline disabled:opacity-50"
-                          >
-                            Delete
-                          </ActionButton>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+        <main id="main-content">
+          {loading && <p>Loading events...</p>}
+          <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0}>
+            {taxManageUrl && (
+              <a
+                href={taxManageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium"
+              >
+                Finalize Tax Settings on Eventbrite ↗
+              </a>
+            )}
+            {error?.toLowerCase().includes('unauthorized') && (
+              <p className="mt-2">
+                <Link href="/login" className="text-blue-600 hover:underline font-medium">
+                  Go to login
+                </Link>
+              </p>
+            )}
+          </Alert>
+          <Alert type="success" message={message} onDismiss={() => setMessage(null)} />
+          {!loading && !error && events.filter((e) => e.status !== 'deleted').length === 0 && (
+            <p>No events yet. Create one to get started.</p>
           )}
-        </>
-      )}
 
-      <ConfirmModal
-        open={!!confirm}
-        title={`Confirm ${confirm?.action === 'cancel' ? 'Cancel' : 'Delete'}`}
-        message={
-          confirm?.action === 'cancel'
-            ? `Cancel "${confirm.title}"? This will cancel it on Eventbrite (if linked) and mark it canceled locally.`
-            : `Delete "${confirm?.title || ''}"? This will attempt to cancel then delete on Eventbrite and mark the local record as deleted. This cannot be easily undone.`
-        }
-        confirmLabel={confirm?.action === 'cancel' ? 'Cancel Event' : 'Delete Event'}
-        onConfirm={() => confirm && handleAction(confirm.id, confirm.action)}
-        onCancel={() => setConfirm(null)}
-        isLoading={!!actionLoading}
-        loadingLabel={
-          actionLoading?.endsWith(':cancel')
-            ? 'Canceling…'
-            : actionLoading?.endsWith(':delete')
-            ? 'Deleting…'
-            : confirm?.action === 'cancel'
-            ? 'Cancel Event'
-            : 'Delete Event'
-        }
-      />
+          {!loading && events.filter((e) => e.status !== 'deleted').length > 0 && (
+            <>
+              <div className="mb-4 flex items-center gap-3">
+                <label htmlFor="status-filter" className="text-sm font-medium text-gray-700">
+                  Status:
+                </label>
+                <select
+                  id="status-filter"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                  className="border border-gray-300 rounded px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="all">All</option>
+                  <option value="draft">Draft</option>
+                  <option value="live">Live</option>
+                  <option value="canceled">Canceled</option>
+                </select>
+                <span className="text-sm text-gray-500">
+                  {filteredEvents.length} event{filteredEvents.length !== 1 ? 's' : ''}
+                </span>
+              </div>
 
-      <footer className="mt-8 text-center text-xs text-gray-500">
-        <a href="/api/health" target="_blank" rel="noopener noreferrer" className="hover:underline">
-          Health check
-        </a>
-      </footer>
-    </div>
+              {filteredEvents.length === 0 ? (
+                <p className="text-gray-600">No events match the selected status.</p>
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-gray-200">
+                  <table className="w-full border-collapse bg-white min-w-[640px]">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Title</th>
+                        <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Status</th>
+                        <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Start</th>
+                        <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Eventbrite ID</th>
+                        <th className="border-b border-gray-200 p-3 text-left text-sm font-semibold">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredEvents.map((event) => {
+                        const isBusy = actionLoading?.startsWith(`${event.id}:`) ?? false;
+                        const canCancel = event.status === 'live' || event.status === 'draft';
+                        return (
+                          <tr key={event.id} className="hover:bg-gray-50 border-b border-gray-100 last:border-b-0">
+                            <td className="p-3 text-sm">{event.title}</td>
+                            <td className="p-3">
+                              <span
+                                className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                                  event.status === 'live'
+                                    ? 'bg-green-100 text-green-800'
+                                    : event.status === 'draft'
+                                    ? 'bg-yellow-100 text-yellow-800'
+                                    : event.status === 'canceled'
+                                    ? 'bg-red-100 text-red-800'
+                                    : 'bg-gray-100 text-gray-800'
+                                }`}
+                              >
+                                {event.status}
+                              </span>
+                              <LastSyncedAtDisplay lastSyncedAt={event.lastSyncedAt} />
+                            </td>
+                            <td className="p-3 text-sm whitespace-nowrap">{new Date(event.start).toLocaleString()}</td>
+                            <td className="p-3 font-mono text-xs">{event.eventbriteId || '—'}</td>
+                            <td className="p-3 text-sm space-x-2 whitespace-nowrap">
+                              <Link href={`/events/${event.id}`} className="text-blue-600 hover:underline">
+                                Edit
+                              </Link>
+                              {event.status === 'draft' && event.eventbriteId && (
+                                <ActionButton
+                                  onClick={() => handlePublish(event.id)}
+                                  isLoading={actionLoading === `${event.id}:publish`}
+                                  loadingLabel="Publishing…"
+                                  disabled={isBusy}
+                                  className="text-purple-600 hover:underline disabled:opacity-50"
+                                >
+                                  Publish
+                                </ActionButton>
+                              )}
+                              {event.status === 'live' && event.eventbriteId && (
+                                <a
+                                  href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-green-600 hover:underline"
+                                >
+                                  View
+                                </a>
+                              )}
+                              {event.eventbriteId && (
+                                <ActionButton
+                                  onClick={() => handleSync(event.id)}
+                                  isLoading={actionLoading === `${event.id}:sync`}
+                                  loadingLabel="Refreshing…"
+                                  disabled={isBusy}
+                                  className="text-indigo-600 hover:underline disabled:opacity-50"
+                                  title="Pull latest status, dates, name, and image from Eventbrite"
+                                >
+                                  Refresh
+                                </ActionButton>
+                              )}
+                              {event.eventbriteId && (
+                                <a
+                                  href={`https://www.eventbrite.com/manage/events/${event.eventbriteId}/`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-blue-600 hover:underline"
+                                  title="Configure tags, Online Event Page, and other UI-only settings"
+                                >
+                                  Manage ↗
+                                </a>
+                              )}
+                              {canCancel && (
+                                <ActionButton
+                                  onClick={() => setConfirm({ id: event.id, action: 'cancel', title: event.title })}
+                                  isLoading={actionLoading === `${event.id}:cancel`}
+                                  loadingLabel="Canceling…"
+                                  disabled={isBusy}
+                                  className="text-orange-600 hover:underline disabled:opacity-50"
+                                >
+                                  Cancel
+                                </ActionButton>
+                              )}
+                              <ActionButton
+                                onClick={() => setConfirm({ id: event.id, action: 'delete', title: event.title })}
+                                isLoading={actionLoading === `${event.id}:delete`}
+                                loadingLabel="Deleting…"
+                                disabled={isBusy}
+                                className="text-red-600 hover:underline disabled:opacity-50"
+                              >
+                                Delete
+                              </ActionButton>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+
+          <ConfirmModal
+            open={!!confirm}
+            title={`Confirm ${confirm?.action === 'cancel' ? 'Cancel' : 'Delete'}`}
+            message={
+              confirm?.action === 'cancel'
+                ? `Cancel "${confirm.title}"? This will cancel it on Eventbrite (if linked) and mark it canceled locally.`
+                : `Delete "${confirm?.title || ''}"? This will attempt to cancel then delete on Eventbrite and mark the local record as deleted. This cannot be easily undone.`
+            }
+            confirmLabel={confirm?.action === 'cancel' ? 'Cancel Event' : 'Delete Event'}
+            onConfirm={() => confirm && handleAction(confirm.id, confirm.action)}
+            onCancel={() => setConfirm(null)}
+            isLoading={!!actionLoading}
+            loadingLabel={
+              actionLoading?.endsWith(':cancel')
+                ? 'Canceling…'
+                : actionLoading?.endsWith(':delete')
+                ? 'Deleting…'
+                : confirm?.action === 'cancel'
+                ? 'Cancel Event'
+                : 'Delete Event'
+            }
+          />
+        </main>
+
+        <footer className="mt-8 text-center text-xs text-gray-500">
+          <a href="/api/health" target="_blank" rel="noopener noreferrer" className="hover:underline">
+            Health check
+          </a>
+        </footer>
+      </div>
+    </>
   );
 }
