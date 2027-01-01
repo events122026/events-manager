@@ -74,7 +74,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - Retry/backoff for HubSpot contact upserts and email sends
 - Start < end date validation on create/edit
 - Basic end-to-end outline: see `scripts/e2e-outline.md`
-- Lightweight runnable verification script: `scripts/e2e-verify.mjs` (`node scripts/e2e-verify.mjs` for dry-run, `--real` to hit the API; optional `--with-refresh` exercises sync-from-eventbrite)
+- Lightweight runnable verification script: `scripts/e2e-verify.mjs` (`node scripts/e2e-verify.mjs` for dry-run, `--real` to hit the API; optional `--with-refresh` exercises sync-from-eventbrite and soft-checks that `lastSyncedAt` is present and recent)
 - Frontend success/error feedback via reusable `Alert` component (role/aria-live, keyboard dismiss via Escape, errors never auto-hide)
 - Action buttons (Publish / Cancel / Delete / Refresh) show consistent specific loading text (Publishing… / Canceling… / Deleting… / Refreshing…) while busy on list and edit pages (including confirm modals) for better UX feedback (#73, building on #71 Refresh polish). These buttons also set `aria-busy="true"` while the action is in progress for improved screen-reader feedback (#77), and are explicitly disabled (native `disabled` + `aria-disabled="true"`) while loading to prevent double-clicks and improve keyboard/screen-reader behavior (#80). The loading/disabled/aria pattern is now centralized in the reusable `ActionButton` client component (`src/components/ActionButton.tsx`) used by both pages and their confirm modals (#82). ActionButton now includes a subtle visual loading indicator (inline Tailwind/SVG spinner) when busy (#84). The spinner respects prefers-reduced-motion (freezes via `motion-reduce:animate-none`) (#86).
 - Optional `GET /api/health` endpoint (expanded readiness checks: presence of key env vars including FREE_ONLY_MODE; returns `{ ok, status, ready, checks, timestamp }` — never secret values)
@@ -91,7 +91,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 - Unit tests: `npm run test:unit`
 - Typecheck: `npm run typecheck`
 - CI (`.github/workflows/unit-tests.yml`) runs both on every pull request and on pushes to `main`
-- End-to-end verification: `node scripts/e2e-verify.mjs` (dry-run by default) or `node scripts/e2e-verify.mjs --real` (hits the live API; requires credentials). Optional `--with-refresh` also exercises `POST /api/events/$id/sync-from-eventbrite` (soft-fail).
+- End-to-end verification: `node scripts/e2e-verify.mjs` (dry-run by default) or `node scripts/e2e-verify.mjs --real` (hits the live API; requires credentials). Optional `--with-refresh` also exercises `POST /api/events/$id/sync-from-eventbrite` (soft-fail) and soft-checks `lastSyncedAt` (present + recent; warnings only).
 
 **Still optional / future:**
 - Full cryptographic signature verification if Eventbrite ever documents a standard HMAC/header algorithm
@@ -126,7 +126,7 @@ Documentation-only checklist for going live (Phase 4 start; see `grok-plan.txt` 
 5. Confirm webhook delivery and HubSpot sync in a staging or production-like environment.
 
 **Known limitations:**
-- **Dashboard is source of truth for create.** After manual edits + publish on Eventbrite, use the **Refresh from Eventbrite** button (on the events list or edit page) to pull back status, dates, name, description, image, and public URL. A successful Refresh stores `lastSyncedAt` and shows a short “Synced … ago” / absolute timestamp in the list and edit page. Tags and structured Online Event Page remain UI-only.
+- **Dashboard is source of truth for create.** After manual edits + publish on Eventbrite, use the **Refresh from Eventbrite** button (on the events list or edit page) to pull back status, dates, name, description, image, and public URL. A successful Refresh stores `lastSyncedAt` and shows a short “Synced … ago” / absolute timestamp in the list and edit page. The e2e verification script’s `--with-refresh` flag also soft-verifies that `lastSyncedAt` was set (present + recent). Tags and structured Online Event Page remain UI-only.
 - **Temporary free-only mode** (configurable via env, as of 2026-12-29): Controlled by `FREE_ONLY_MODE` / `NEXT_PUBLIC_FREE_ONLY_MODE` (default `true`). When true, donation/paid options are hidden in create/edit forms and all ticket classes are forced free to reduce tax-settings interaction during testing. Set both vars to `false` (in `.env.local` or Firebase App Hosting env) and rebuild/redeploy to restore donation/paid paths. Tax Settings may still be required in the Eventbrite UI.
 - Tax Settings must be completed in the Eventbrite UI (per event). The free-only change does not eliminate this requirement. Use the "Finalize Tax Settings on Eventbrite" button after a publish failure.
 - Webhook signature verification is shared-secret only (no official HMAC documented by Eventbrite).
