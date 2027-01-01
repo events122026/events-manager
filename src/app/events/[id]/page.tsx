@@ -7,6 +7,7 @@ import Alert from '@/components/Alert';
 import ActionButton from '@/components/ActionButton';
 import LastSyncedAtDisplay from '@/components/LastSyncedAtDisplay';
 import ConfirmModal from '@/components/ConfirmModal';
+import PageLandmarks from '@/components/PageLandmarks';
 
 const freeOnlyMode = process.env.NEXT_PUBLIC_FREE_ONLY_MODE !== 'false';
 import type { LocalEvent } from '@/lib/types/event';
@@ -408,38 +409,34 @@ export default function EditEventPage() {
   if (!event) return null;
 
   return (
-    <>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-white focus:px-4 focus:py-2 focus:rounded focus:shadow-lg focus:ring-2 focus:ring-blue-500 focus:text-gray-900"
+    <div className="max-w-2xl mx-auto p-6">
+      <PageLandmarks
+        headerClassName="mb-4"
+        header={
+          <>
+            <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
+              ← Back to list
+            </Link>
+            <h1 className="text-2xl font-bold mb-1">Edit Event</h1>
+            <p className="text-sm text-gray-600 mb-1">
+              Status: <span className="font-medium">{event.status}</span>
+              {event.eventbriteId && ` · Eventbrite ID: ${event.eventbriteId}`}
+            </p>
+            <LastSyncedAtDisplay lastSyncedAt={event.lastSyncedAt} variant="edit" />
+
+            {event.status === 'live' && event.eventbriteId && (
+              <a
+                href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block mb-4 text-green-600 hover:underline"
+              >
+                View public Eventbrite page ↗
+              </a>
+            )}
+          </>
+        }
       >
-        Skip to main content
-      </a>
-      <div className="max-w-2xl mx-auto p-6">
-        <header className="mb-4">
-          <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
-            ← Back to list
-          </Link>
-          <h1 className="text-2xl font-bold mb-1">Edit Event</h1>
-          <p className="text-sm text-gray-600 mb-1">
-            Status: <span className="font-medium">{event.status}</span>
-            {event.eventbriteId && ` · Eventbrite ID: ${event.eventbriteId}`}
-          </p>
-          <LastSyncedAtDisplay lastSyncedAt={event.lastSyncedAt} variant="edit" />
-
-          {event.status === 'live' && event.eventbriteId && (
-            <a
-              href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block mb-4 text-green-600 hover:underline"
-            >
-              View public Eventbrite page ↗
-            </a>
-          )}
-        </header>
-
-        <main id="main-content">
           <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0}>
             {taxManageUrl && (
               <a
@@ -737,9 +734,8 @@ export default function EditEventPage() {
         isLoading={busyAction === 'delete'}
         loadingLabel="Deleting…"
       />
-        </main>
-      </div>
-    </>
+      </PageLandmarks>
+    </div>
   );
 }
 

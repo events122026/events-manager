@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Alert from '@/components/Alert';
 import ActionButton from '@/components/ActionButton';
+import PageLandmarks from '@/components/PageLandmarks';
 
 export default function LoginPage() {
   const [secret, setSecret] = useState('');
@@ -44,20 +45,13 @@ export default function LoginPage() {
   };
 
   return (
-    <>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-white focus:px-4 focus:py-2 focus:rounded focus:shadow-lg focus:ring-2 focus:ring-blue-500 focus:text-gray-900"
-      >
-        Skip to main content
-      </a>
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md border border-gray-200">
-          <header className="mb-6">
-            <h1 className="text-2xl font-bold text-center">Admin Login</h1>
-          </header>
-          <main id="main-content">
-            <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md border border-gray-200">
+        <PageLandmarks
+          headerClassName="mb-6"
+          header={<h1 className="text-2xl font-bold text-center">Admin Login</h1>}
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label htmlFor="secret" className="block text-sm font-medium text-gray-700 mb-1">
                   Secret
@@ -95,9 +89,8 @@ export default function LoginPage() {
             <p className="mt-4 text-xs text-gray-500 text-center">
               Uses the existing ADMIN_API_SECRET cookie auth. No secrets are stored in the UI.
             </p>
-          </main>
-        </div>
+        </PageLandmarks>
       </div>
-    </>
+    </div>
   );
 }

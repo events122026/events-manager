@@ -201,6 +201,8 @@ Create (`src/app/events/new/page.tsx`) and edit (`src/app/events/[id]/page.tsx`)
 
 Form fields already have visible associated labels. No changes to form layout, validation, or existing components.
 
+The skip-to-main-content link, `<header>`, and `<main id="main-content">` landmarks on the list, create, edit, and login pages are now provided by the shared `PageLandmarks` component (`src/components/PageLandmarks.tsx`) for consistency (#114). Markup and behavior are unchanged.
+
 ## Notes
 
 - All timestamps must be ISO with offset; start < end is enforced.

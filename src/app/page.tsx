@@ -7,6 +7,7 @@ import Alert from '@/components/Alert';
 import ActionButton from '@/components/ActionButton';
 import LastSyncedAtDisplay from '@/components/LastSyncedAtDisplay';
 import ConfirmModal from '@/components/ConfirmModal';
+import PageLandmarks from '@/components/PageLandmarks';
 
 type StatusFilter = 'all' | 'draft' | 'live' | 'canceled';
 
@@ -128,33 +129,29 @@ export default function Home() {
   };
 
   return (
-    <>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-white focus:px-4 focus:py-2 focus:rounded focus:shadow-lg focus:ring-2 focus:ring-blue-500 focus:text-gray-900"
+    <div className="max-w-6xl mx-auto p-4 sm:p-6">
+      <PageLandmarks
+        headerClassName="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6"
+        header={
+          <>
+            <h1 className="text-3xl font-bold">Events</h1>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handleLogout}
+                className="text-sm text-gray-600 hover:text-gray-900 underline"
+              >
+                Log out
+              </button>
+              <Link
+                href="/events/new"
+                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap"
+              >
+                Create New Event
+              </Link>
+            </div>
+          </>
+        }
       >
-        Skip to main content
-      </a>
-      <div className="max-w-6xl mx-auto p-4 sm:p-6">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-          <h1 className="text-3xl font-bold">Events</h1>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleLogout}
-              className="text-sm text-gray-600 hover:text-gray-900 underline"
-            >
-              Log out
-            </button>
-            <Link
-              href="/events/new"
-              className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap"
-            >
-              Create New Event
-            </Link>
-          </div>
-        </header>
-
-        <main id="main-content">
           {loading && <p>Loading events...</p>}
           <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0}>
             {taxManageUrl && (
@@ -342,14 +339,13 @@ export default function Home() {
                 : 'Delete Event'
             }
           />
-        </main>
+      </PageLandmarks>
 
-        <footer className="mt-8 text-center text-xs text-gray-500">
-          <a href="/api/health" target="_blank" rel="noopener noreferrer" className="hover:underline">
-            Health check
-          </a>
-        </footer>
-      </div>
-    </>
+      <footer className="mt-8 text-center text-xs text-gray-500">
+        <a href="/api/health" target="_blank" rel="noopener noreferrer" className="hover:underline">
+          Health check
+        </a>
+      </footer>
+    </div>
   );
 }

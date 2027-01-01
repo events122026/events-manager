@@ -4,6 +4,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Alert from '@/components/Alert';
+import PageLandmarks from '@/components/PageLandmarks';
 
 const freeOnlyMode = process.env.NEXT_PUBLIC_FREE_ONLY_MODE !== 'false';
 
@@ -256,22 +257,18 @@ export default function NewEventPage() {
   };
 
   return (
-    <>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-white focus:px-4 focus:py-2 focus:rounded focus:shadow-lg focus:ring-2 focus:ring-blue-500 focus:text-gray-900"
+    <div className="max-w-2xl mx-auto p-6">
+      <PageLandmarks
+        headerClassName="mb-4"
+        header={
+          <>
+            <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
+              ← Back to list
+            </Link>
+            <h1 className="text-2xl font-bold mb-4">Create New Event</h1>
+          </>
+        }
       >
-        Skip to main content
-      </a>
-      <div className="max-w-2xl mx-auto p-6">
-        <header className="mb-4">
-          <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
-            ← Back to list
-          </Link>
-          <h1 className="text-2xl font-bold mb-4">Create New Event</h1>
-        </header>
-
-        <main id="main-content">
           <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0} />
           <Alert type="success" message={success} onDismiss={() => setSuccess(null)} />
 
@@ -641,8 +638,7 @@ export default function NewEventPage() {
           {loading ? 'Creating...' : 'Create Event'}
         </button>
       </form>
-        </main>
-      </div>
-    </>
+      </PageLandmarks>
+    </div>
   );
 }
