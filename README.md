@@ -69,7 +69,7 @@ See the detailed comment at the top of `src/app/api/webhooks/eventbrite/route.ts
 
 **Done on main:**
 - Proper `escapeHtml` in email notifications (`src/lib/email/notifications.ts`)
-- Minimal admin login form + logout (`/login`, cookie/Bearer auth gate). Login page error feedback now uses the reusable `Alert` component (role="alert" / aria-live="assertive", Escape dismiss, never auto-hides) and the submit button uses `ActionButton` (loading label, spinner, disabled + aria-busy). On failure the secret input is focused for easier retry (#106).
+- Minimal admin login form + logout (`/login`, cookie/Bearer auth gate). Login page error feedback now uses the reusable `Alert` component (role="alert" / aria-live="assertive", Escape dismiss, never auto-hides) and the submit button uses `ActionButton` (loading label, spinner, disabled + aria-busy). On failure the secret input is focused for easier retry (#106). Login page also has a skip-to-main-content link (visually hidden until focused), a `<header>` landmark around the title, and a `<main id="main-content">` wrapping the form (#111).
 - Events list page (`src/app/page.tsx`) has a skip-to-main-content link (visually hidden until focused), a `<header>` landmark for the title/actions, and a `<main id="main-content">` wrapping the primary content. The status filter has an explicit associated `<label htmlFor="status-filter">` (#107). Create (`src/app/events/new/page.tsx`) and edit (`src/app/events/[id]/page.tsx`) pages now match the same pattern: skip link, `<header>` for back-link/title/status, and `<main id="main-content">` wrapping alerts/form/ConfirmModal (#110).
 - Optional webhook shared-secret check (above)
 - Retry/backoff for HubSpot contact upserts and email sends
