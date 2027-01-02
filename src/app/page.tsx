@@ -9,6 +9,7 @@ import LastSyncedAtDisplay from '@/components/LastSyncedAtDisplay';
 import ConfirmModal from '@/components/ConfirmModal';
 import PageLandmarks from '@/components/PageLandmarks';
 import PageFooter from '@/components/PageFooter';
+import ExternalLink from '@/components/ExternalLink';
 
 type StatusFilter = 'all' | 'draft' | 'live' | 'canceled';
 
@@ -156,16 +157,14 @@ export default function Home() {
           {loading && <p>Loading events...</p>}
           <Alert type="error" message={error} onDismiss={() => setError(null)} autoHideMs={0}>
             {taxManageUrl && (
-              <a
+              <ExternalLink
                 href={taxManageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="mt-2 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium"
                 aria-label="Finalize Tax Settings on Eventbrite (opens in a new tab)"
                 title="Finalize Tax Settings on Eventbrite (opens in a new tab)"
               >
                 Finalize Tax Settings on Eventbrite ↗
-              </a>
+              </ExternalLink>
             )}
             {error?.toLowerCase().includes('unauthorized') && (
               <p className="mt-2">
@@ -257,16 +256,14 @@ export default function Home() {
                                 </ActionButton>
                               )}
                               {event.status === 'live' && event.eventbriteId && (
-                                <a
+                                <ExternalLink
                                   href={`https://www.eventbrite.com/e/${event.eventbriteId}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
                                   className="text-green-600 hover:underline"
                                   aria-label="View event on Eventbrite (opens in a new tab)"
                                   title="View event on Eventbrite (opens in a new tab)"
                                 >
                                   View
-                                </a>
+                                </ExternalLink>
                               )}
                               {event.eventbriteId && (
                                 <ActionButton
@@ -281,16 +278,14 @@ export default function Home() {
                                 </ActionButton>
                               )}
                               {event.eventbriteId && (
-                                <a
+                                <ExternalLink
                                   href={`https://www.eventbrite.com/manage/events/${event.eventbriteId}/`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
                                   className="text-blue-600 hover:underline"
                                   aria-label="Manage on Eventbrite (opens in a new tab)"
                                   title="Configure tags, Online Event Page, and other UI-only settings (opens in a new tab)"
                                 >
                                   Manage ↗
-                                </a>
+                                </ExternalLink>
                               )}
                               {canCancel && (
                                 <ActionButton
