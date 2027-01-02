@@ -56,6 +56,7 @@ This repository is managed through a clear division of responsibilities between 
 - Optional webhook shared-secret check (above)
 - Retry/backoff for HubSpot contact upserts and email sends
 - Start < end date validation on create/edit
+- Unit tests covered by `npm run test:unit` (also run in CI with typecheck): `scripts/ticket-payload.test.mjs` (free-only ticket payload), `scripts/retry.test.mjs` (withRetry), `scripts/escape-html.test.mjs`, `scripts/sync-mapping.test.mjs` (mapStatus / mapEventFromEventbrite), `scripts/external-link.test.mjs` (buildExternalLinkA11y; see ExternalLink pattern note in `scripts/e2e-outline.md`), `scripts/relative-time.test.mjs` (formatRelativeTime / formatAbsoluteTime). No behavior change.
 
 See `scripts/e2e-outline.md` for optional manual a11y verification notes.
 
