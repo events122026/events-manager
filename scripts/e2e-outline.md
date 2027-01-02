@@ -203,7 +203,11 @@ Form fields already have visible associated labels. No changes to form layout, v
 
 The skip-to-main-content link, `<header>`, and `<main id="main-content">` landmarks on the list, create, edit, and login pages are now provided by the shared `PageLandmarks` component (`src/components/PageLandmarks.tsx`) for consistency (#114). Markup and behavior are unchanged.
 
-The footer landmark and health-check link on the events list page are now provided by the shared `PageFooter` component (`src/components/PageFooter.tsx`) for consistency (#116). Exact visual styling and behavior are unchanged.
+The footer landmark and Health check link are now provided by the shared `PageFooter` component (`src/components/PageFooter.tsx`) on the events list, create (`/events/new`), edit (`/events/[id]`), and login (`/login`) pages for consistency (#116, #118). Exact visual styling and behavior are unchanged.
+
+Optional verification (list, create, edit, and login):
+- Confirm a `<footer>` landmark is present.
+- Confirm the Health check link opens `/api/health` in a new tab.
 
 ## Notes
 
