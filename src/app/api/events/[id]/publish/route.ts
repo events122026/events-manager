@@ -9,6 +9,7 @@ import { getLocalEvent, updateLocalEvent } from "@/lib/firestore/events";
 import { EventbriteApiError } from "@/lib/eventbrite/types";
 import { isAdminAuthorized } from "@/lib/auth";
 import { buildTicketPayload } from "@/lib/eventbrite/ticket-payload";
+import { buildEventbriteManageUrl } from "@/lib/eventbrite/urls";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -124,7 +125,7 @@ export async function POST(
         err.message.includes("event.tax_settings");
 
       if (isTaxError && local?.eventbriteId) {
-        const manageUrl = `https://www.eventbrite.com/manage/events/${local.eventbriteId}/`;
+        const manageUrl = buildEventbriteManageUrl(local.eventbriteId);
         return NextResponse.json(
           {
             error: "Tax Settings Required",
