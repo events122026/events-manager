@@ -33,6 +33,8 @@ External links that open in a new tab (Health check in footer, Finalize Tax Sett
 - Visible link text is unchanged.
 - Verify in browser dev tools or accessibility tree: aria-label contains the new-tab phrase; visible text matches the original label; rel is preserved.
 
+The aria-label / title construction is protected by pure-function unit tests (`scripts/external-link.test.mjs` covering `buildExternalLinkA11y` from `src/lib/a11y/external-link.ts`). Cases include string children (with ↗ strip + suffix), explicit aria-label (used as-is), non-string children, title default/override, and empty cases. Running `npm run test:unit` covers them; no runtime behavior change.
+
 ## Known limitations
 - Temporary free-only mode (env `FREE_ONLY_MODE` / `NEXT_PUBLIC_FREE_ONLY_MODE`, default true) hides donation/paid options.
 - Tax Settings, tags, and full Online Event Page modules remain Eventbrite UI-only after API create.
