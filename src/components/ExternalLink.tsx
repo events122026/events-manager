@@ -1,6 +1,7 @@
 'use client';
 
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
+import { buildExternalLinkA11y } from '../lib/a11y/external-link';
 
 /**
  * Reusable external link that always opens in a new tab with consistent a11y.
@@ -10,6 +11,7 @@ import type { AnchorHTMLAttributes, ReactNode } from 'react';
  * - Forwards other standard anchor props (className, onClick, etc.)
  *
  * Visible text, styling, and destinations remain the caller's responsibility.
+ * Pure logic lives in src/lib/a11y/external-link.ts (unit-tested).
  */
 type ExternalLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   children: ReactNode;
@@ -23,17 +25,11 @@ export default function ExternalLink({
   title,
   ...rest
 }: ExternalLinkProps) {
-  let ariaLabel = ariaLabelProp;
-  if (!ariaLabel) {
-    const text =
-      typeof children === 'string'
-        ? children.replace(/\s*↗\s*$/, '').trim()
-        : '';
-    if (text) {
-      ariaLabel = `${text} (opens in a new tab)`;
-    }
-  }
-  const finalTitle = title ?? ariaLabel;
+  const { ariaLabel, title: finalTitle } = buildExternalLinkA11y({
+    children,
+    ariaLabel: ariaLabelProp,
+    title,
+  });
 
   return (
     <a
