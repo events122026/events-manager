@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Alert from '@/components/Alert';
 import ActionButton from '@/components/ActionButton';
 import PageLandmarks from '@/components/PageLandmarks';
+import PageFooter from '@/components/PageFooter';
 
 export default function LoginPage() {
   const [secret, setSecret] = useState('');
@@ -90,6 +91,8 @@ export default function LoginPage() {
               Uses the existing ADMIN_API_SECRET cookie auth. No secrets are stored in the UI.
             </p>
         </PageLandmarks>
+
+        <PageFooter />
       </div>
     </div>
   );
