@@ -10,6 +10,7 @@ import ConfirmModal from '@/components/ConfirmModal';
 import PageLandmarks from '@/components/PageLandmarks';
 import PageFooter from '@/components/PageFooter';
 import ExternalLink from '@/components/ExternalLink';
+import { buildEventbriteManageUrl } from '@/lib/eventbrite/urls';
 
 type StatusFilter = 'all' | 'draft' | 'live' | 'canceled';
 
@@ -279,7 +280,7 @@ export default function Home() {
                               )}
                               {event.eventbriteId && (
                                 <ExternalLink
-                                  href={`https://www.eventbrite.com/manage/events/${event.eventbriteId}/`}
+                                  href={buildEventbriteManageUrl(event.eventbriteId) || "#"}
                                   className="text-blue-600 hover:underline"
                                   aria-label="Manage on Eventbrite (opens in a new tab)"
                                   title="Configure tags, Online Event Page, and other UI-only settings (opens in a new tab)"
