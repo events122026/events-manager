@@ -6,7 +6,13 @@
 export default function PageFooter() {
   return (
     <footer className="mt-8 text-center text-xs text-gray-500">
-      <a href="/api/health" target="_blank" rel="noopener noreferrer" className="hover:underline">
+      <a
+        href="/api/health"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Health check (opens in a new tab)"
+        className="hover:underline"
+      >
         Health check
       </a>
     </footer>

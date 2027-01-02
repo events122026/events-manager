@@ -207,7 +207,7 @@ The footer landmark and Health check link are now provided by the shared `PageFo
 
 Optional verification (list, create, edit, and login):
 - Confirm a `<footer>` landmark is present.
-- Confirm the Health check link opens `/api/health` in a new tab.
+- Confirm the Health check link opens `/api/health` in a new tab and has `aria-label="Health check (opens in a new tab)"` so screen readers announce the external/new-tab behavior.
 
 ## Notes
 
